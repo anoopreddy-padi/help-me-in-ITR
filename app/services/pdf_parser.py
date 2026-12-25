@@ -38,35 +38,24 @@ class PDFDocumentParser:
 
     @staticmethod
     def extract_text_from_bytes(pdf_bytes: bytes) -> str:
-        """Read PDF text directly from BytesIO without touching the filesystem."""
-        pages_text: List[str] = []
+        """Read PDF text and tabular rows directly from BytesIO without touching disk."""
+        sections: List[str] = []
         with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
             for page in pdf.pages:
                 page_text = page.extract_text() or ""
                 if page_text:
-                    pages_text.append(page_text)
-        return "\n".join(pages_text)
+                    sections.append(page_text)
+                tables = page.extract_tables() or []
+                for table in tables:
+                    for row in table:
+                        cells = [str(c).strip() for c in row if c and str(c).strip()]
+                        if cells:
+                            sections.append(" | ".join(cells))
+        return "\n".join(sections)
 
-    def parse_documents(
-        self, files: List[Tuple[str, bytes]]
-    ) -> Tuple[TaxpayerProfile, List[str]]:
-        """Parse one or more Form 16 / AIS PDF byte payloads into a TaxpayerProfile."""
-        combined_text_parts: List[str] = []
+    def parse_text_to_profile(self, combined_text: str) -> Tuple[TaxpayerProfile, List[str]]:
+        """Parse extracted Form 16 / AIS text into a structured TaxpayerProfile."""
         warnings: List[str] = []
-
-        for filename, content in files:
-            try:
-                text = self.extract_text_from_bytes(content)
-                if not text.strip():
-                    warnings.append(
-                        f"{filename}: No extractable text found (may be a scanned image PDF)."
-                    )
-                else:
-                    combined_text_parts.append(text)
-            except Exception as exc:
-                warnings.append(f"{filename}: Failed to parse PDF ({exc}).")
-
-        combined_text = "\n".join(combined_text_parts)
 
         gross_salary = _extract_first_amount(
             combined_text,
@@ -79,8 +68,8 @@ class PDFDocumentParser:
         hra_exemption = _extract_first_amount(
             combined_text,
             [
-                r"House\s+Rent\s+Allowance[^0-9\n]{0,40}(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)",
                 r"10\(13A\)[^0-9\n]{0,40}(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)",
+                r"House\s+Rent\s+Allowance(?:\s*(?:u/s|section|sec\.?)?\s*10\(13A\))?[^0-9\n]{0,40}(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)",
             ],
         )
         section_80c = _extract_first_amount(
@@ -150,3 +139,25 @@ class PDFDocumentParser:
             tds_paid=tds_paid,
         )
         return profile, warnings
+
+    def parse_documents(
+        self, files: List[Tuple[str, bytes]]
+    ) -> Tuple[TaxpayerProfile, List[str]]:
+        """Parse one or more Form 16 / AIS PDF byte payloads into a TaxpayerProfile."""
+        combined_text_parts: List[str] = []
+        warnings: List[str] = []
+
+        for filename, content in files:
+            try:
+                text = self.extract_text_from_bytes(content)
+                if not text.strip():
+                    warnings.append(
+                        f"{filename}: No extractable text found (may be a scanned image PDF)."
+                    )
+                else:
+                    combined_text_parts.append(text)
+            except Exception as exc:
+                warnings.append(f"{filename}: Failed to parse PDF ({exc}).")
+
+        profile, parse_warnings = self.parse_text_to_profile("\n".join(combined_text_parts))
+        return profile, warnings + parse_warnings

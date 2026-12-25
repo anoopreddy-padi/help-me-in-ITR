@@ -40,6 +40,11 @@ OLD_REGIME_SLABS_SUPER_SENIOR: List[Tuple[float, float]] = [
     (float("inf"), 0.30),
 ]
 
+# Special Capital Gains Rates (FY 2025-26)
+STCG_111A_RATE = 0.20
+LTCG_112A_EXEMPTION = 125_000.0
+LTCG_112A_RATE = 0.125
+
 HEALTH_EDUCATION_CESS_RATE = 0.04
 
 
@@ -59,6 +64,39 @@ def _compute_progressive_slab_tax(
         tax += taxable_in_slab * rate
         lower_bound = upper_bound
     return round(tax, 2)
+
+
+def _compute_special_rate_tax(stcg: float, ltcg: float) -> float:
+    """Compute equity STCG u/s 111A (20%) and LTCG u/s 112A (12.5% above ₹1.25L exemption)."""
+    stcg_tax = max(0.0, stcg) * STCG_111A_RATE
+    taxable_ltcg = max(0.0, ltcg - LTCG_112A_EXEMPTION)
+    ltcg_tax = taxable_ltcg * LTCG_112A_RATE
+    return round(stcg_tax + ltcg_tax, 2)
+
+
+def _compute_surcharge(
+    total_taxable_income: float,
+    normal_tax_after_rebate: float,
+    special_rate_tax: float,
+    regime: Literal["new", "old"],
+) -> float:
+    """Compute statutory surcharge with 15% cap on equity capital gains and 25% cap on New Regime."""
+    if total_taxable_income <= 5_000_000.0:
+        return 0.0
+
+    if total_taxable_income <= 10_000_000.0:
+        normal_rate = 0.10
+    elif total_taxable_income <= 20_000_000.0:
+        normal_rate = 0.15
+    elif total_taxable_income <= 50_000_000.0:
+        normal_rate = 0.25
+    else:
+        normal_rate = 0.25 if regime == "new" else 0.37
+
+    # Surcharge on Section 111A / 112A equity capital gains is capped at 15%
+    special_rate = min(normal_rate, 0.15)
+    surcharge = (normal_tax_after_rebate * normal_rate) + (special_rate_tax * special_rate)
+    return round(surcharge, 2)
 
 
 class TaxEngine:
@@ -101,40 +139,47 @@ class TaxEngine:
     @staticmethod
     def compute_new_regime(profile: TaxpayerProfile) -> RegimeTaxBreakdown:
         """Compute FY 2025-26 New Tax Regime (Section 115BAC) tax liability."""
-        gross_total_income = round(
+        normal_gross_income = round(
             profile.gross_salary
             + profile.other_sources_income
-            + max(profile.house_property_income, 0.0)
-            + profile.capital_gains_stcg
-            + profile.capital_gains_ltcg,
+            + max(profile.house_property_income, 0.0),
             2,
         )
+        special_rate_income = round(profile.capital_gains_stcg + profile.capital_gains_ltcg, 2)
+        gross_total_income = round(normal_gross_income + special_rate_income, 2)
 
         # FY 2025-26 New Regime allows ₹75,000 standard deduction for salaried + Sec 80CCD(2)
         standard_deduction = (
             min(75_000.0, profile.gross_salary) if profile.is_salaried and profile.gross_salary > 0 else 0.0
         )
         allowed_deductions = round(standard_deduction + profile.section_80ccd_2, 2)
-        taxable_income = max(0.0, round(gross_total_income - allowed_deductions, 2))
+        normal_taxable_income = max(0.0, round(normal_gross_income - allowed_deductions, 2))
+        total_taxable_income = round(normal_taxable_income + special_rate_income, 2)
 
-        slab_tax = _compute_progressive_slab_tax(taxable_income, NEW_REGIME_SLABS)
+        slab_tax = _compute_progressive_slab_tax(normal_taxable_income, NEW_REGIME_SLABS)
+        special_rate_tax = _compute_special_rate_tax(
+            profile.capital_gains_stcg, profile.capital_gains_ltcg
+        )
 
-        # Section 87A Rebate under FY 2025-26 New Regime:
-        # Resident individuals with taxable income <= ₹12,00,000 receive up to ₹60,000 rebate.
+        # Section 87A Rebate under FY 2025-26 New Regime applies ONLY to normal slab income
         rebate_87a = 0.0
         marginal_relief = 0.0
         if profile.residential_status == "resident":
-            if taxable_income <= 1_200_000.0:
+            if normal_taxable_income <= 1_200_000.0:
                 rebate_87a = min(slab_tax, 60_000.0)
             else:
-                # Marginal relief when taxable income slightly exceeds ₹12,00,000
-                excess_income = taxable_income - 1_200_000.0
+                # Marginal relief when normal taxable income slightly exceeds ₹12,00,000
+                excess_income = normal_taxable_income - 1_200_000.0
                 if slab_tax > excess_income:
                     marginal_relief = round(slab_tax - excess_income, 2)
 
-        tax_after_rebate = max(0.0, round(slab_tax - rebate_87a - marginal_relief, 2))
-        cess = round(tax_after_rebate * HEALTH_EDUCATION_CESS_RATE, 2)
-        total_tax_liability = round(tax_after_rebate + cess, 2)
+        normal_tax_after_rebate = max(0.0, round(slab_tax - rebate_87a - marginal_relief, 2))
+        tax_after_rebate = round(normal_tax_after_rebate + special_rate_tax, 2)
+        surcharge = _compute_surcharge(
+            total_taxable_income, normal_tax_after_rebate, special_rate_tax, regime="new"
+        )
+        cess = round((tax_after_rebate + surcharge) * HEALTH_EDUCATION_CESS_RATE, 2)
+        total_tax_liability = round(tax_after_rebate + surcharge + cess, 2)
         net_payable = round(total_tax_liability - profile.tds_paid, 2)
 
         return RegimeTaxBreakdown(
@@ -142,11 +187,15 @@ class TaxEngine:
             gross_total_income=gross_total_income,
             standard_deduction=standard_deduction,
             total_deductions_and_exemptions=allowed_deductions,
-            taxable_income=taxable_income,
+            normal_taxable_income=normal_taxable_income,
+            special_rate_income=special_rate_income,
+            taxable_income=total_taxable_income,
             slab_tax=slab_tax,
+            special_rate_tax=special_rate_tax,
             rebate_87a=round(rebate_87a, 2),
             marginal_relief=marginal_relief,
             tax_after_rebate=tax_after_rebate,
+            surcharge=surcharge,
             health_education_cess=cess,
             total_tax_liability=total_tax_liability,
             net_tax_payable_or_refund=net_payable,
@@ -155,14 +204,14 @@ class TaxEngine:
     @staticmethod
     def compute_old_regime(profile: TaxpayerProfile) -> RegimeTaxBreakdown:
         """Compute FY 2025-26 Old Tax Regime tax liability with statutory deduction caps."""
-        gross_total_income = round(
+        normal_gross_income = round(
             profile.gross_salary
             + profile.other_sources_income
-            + profile.house_property_income
-            + profile.capital_gains_stcg
-            + profile.capital_gains_ltcg,
+            + profile.house_property_income,
             2,
         )
+        special_rate_income = round(profile.capital_gains_stcg + profile.capital_gains_ltcg, 2)
+        gross_total_income = round(normal_gross_income + special_rate_income, 2)
 
         standard_deduction = (
             min(50_000.0, profile.gross_salary) if profile.is_salaried and profile.gross_salary > 0 else 0.0
@@ -189,7 +238,8 @@ class TaxEngine:
             2,
         )
 
-        taxable_income = max(0.0, round(gross_total_income - total_deductions, 2))
+        normal_taxable_income = max(0.0, round(normal_gross_income - total_deductions, 2))
+        total_taxable_income = round(normal_taxable_income + special_rate_income, 2)
 
         if profile.age >= 80:
             slabs = OLD_REGIME_SLABS_SUPER_SENIOR
@@ -198,16 +248,23 @@ class TaxEngine:
         else:
             slabs = OLD_REGIME_SLABS_GENERAL
 
-        slab_tax = _compute_progressive_slab_tax(taxable_income, slabs)
+        slab_tax = _compute_progressive_slab_tax(normal_taxable_income, slabs)
+        special_rate_tax = _compute_special_rate_tax(
+            profile.capital_gains_stcg, profile.capital_gains_ltcg
+        )
 
-        # Section 87A Rebate under Old Regime: resident taxable income <= ₹5,00,000 -> up to ₹12,500
+        # Section 87A Rebate under Old Regime: resident total income <= ₹5,00,000 -> up to ₹12,500 on slab tax
         rebate_87a = 0.0
-        if profile.residential_status == "resident" and taxable_income <= 500_000.0:
+        if profile.residential_status == "resident" and total_taxable_income <= 500_000.0:
             rebate_87a = min(slab_tax, 12_500.0)
 
-        tax_after_rebate = max(0.0, round(slab_tax - rebate_87a, 2))
-        cess = round(tax_after_rebate * HEALTH_EDUCATION_CESS_RATE, 2)
-        total_tax_liability = round(tax_after_rebate + cess, 2)
+        normal_tax_after_rebate = max(0.0, round(slab_tax - rebate_87a, 2))
+        tax_after_rebate = round(normal_tax_after_rebate + special_rate_tax, 2)
+        surcharge = _compute_surcharge(
+            total_taxable_income, normal_tax_after_rebate, special_rate_tax, regime="old"
+        )
+        cess = round((tax_after_rebate + surcharge) * HEALTH_EDUCATION_CESS_RATE, 2)
+        total_tax_liability = round(tax_after_rebate + surcharge + cess, 2)
         net_payable = round(total_tax_liability - profile.tds_paid, 2)
 
         return RegimeTaxBreakdown(
@@ -215,11 +272,15 @@ class TaxEngine:
             gross_total_income=gross_total_income,
             standard_deduction=standard_deduction,
             total_deductions_and_exemptions=total_deductions,
-            taxable_income=taxable_income,
+            normal_taxable_income=normal_taxable_income,
+            special_rate_income=special_rate_income,
+            taxable_income=total_taxable_income,
             slab_tax=slab_tax,
+            special_rate_tax=special_rate_tax,
             rebate_87a=round(rebate_87a, 2),
             marginal_relief=0.0,
             tax_after_rebate=tax_after_rebate,
+            surcharge=surcharge,
             health_education_cess=cess,
             total_tax_liability=total_tax_liability,
             net_tax_payable_or_refund=net_payable,

@@ -22,10 +22,10 @@ class TaxpayerProfile(BaseModel):
         default=0.0, description="Net rental income (can be negative for self-occupied loan interest)"
     )
     capital_gains_stcg: float = Field(
-        default=0.0, ge=0.0, description="Short-term capital gains (INR)"
+        default=0.0, ge=0.0, description="Equity Short-Term Capital Gains u/s 111A (20%)"
     )
     capital_gains_ltcg: float = Field(
-        default=0.0, ge=0.0, description="Long-term capital gains (INR)"
+        default=0.0, ge=0.0, description="Equity Long-Term Capital Gains u/s 112A (12.5% above 1.25L)"
     )
     has_business_or_profession_income: bool = Field(
         default=False, description="Freelance, F&O, or business/profession income"
@@ -71,11 +71,15 @@ class RegimeTaxBreakdown(BaseModel):
     gross_total_income: float
     standard_deduction: float
     total_deductions_and_exemptions: float
+    normal_taxable_income: float
+    special_rate_income: float
     taxable_income: float
     slab_tax: float
+    special_rate_tax: float
     rebate_87a: float
     marginal_relief: float
     tax_after_rebate: float
+    surcharge: float
     health_education_cess: float
     total_tax_liability: float
     net_tax_payable_or_refund: float = Field(
