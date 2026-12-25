@@ -59,6 +59,10 @@ def test_hybrid_rag_retriever_returns_relevant_statutory_citations() -> None:
 
 def test_api_endpoints_end_to_end() -> None:
     with TestClient(app) as client:
+        root = client.get("/")
+        assert root.status_code == 200
+        assert "help-me-in-ITR" in root.text
+
         health = client.get("/health")
         assert health.status_code == 200
         health_data = health.json()

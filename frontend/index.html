@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>help-me-in-ITR — Indian ITR &amp; Tax Regime Advisor (FY 2025-26)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .api-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .api-bar input {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      width: 240px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--accent-2); border-color: #166534; background: #052e16; }
+    .pill.err { color: var(--danger); border-color: #7f1d1d; background: #450a0a; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1.08rem;
+    }
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .preset-btn {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    label.field input, label.field select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+    }
+    .checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .primary-btn {
+      margin-top: 18px;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 22px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .kpi .val.good { color: var(--accent-2); }
+    .kpi .val.accent { color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.total-row td { font-weight: 700; color: var(--accent); border-top: 2px solid var(--border); }
+    .guide-box {
+      white-space: pre-wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.9rem;
+    }
+    .cite-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    .cite-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      background: var(--surface-2);
+    }
+    .qa-input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .error-msg { color: var(--danger); font-weight: 600; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>help-me-in-ITR</h1>
+        <p>Deterministic FY 2025-26 (AY 2026-27) Tax Engine + Hybrid RAG Statutory Advisor</p>
+      </div>
+      <div class="api-bar">
+        <span class="muted">API:</span>
+        <input id="apiBase" type="text" value="" aria-label="API Base URL" />
+        <button class="preset-btn" id="btnCheckHealth" type="button">Ping</button>
+        <span id="healthPill" class="pill">Checking...</span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="calc">1. Tax Regime &amp; ITR Advisor</button>
+      <button class="tab-btn" data-tab="pdf">2. Upload Form 16 / AIS PDF</button>
+      <button class="tab-btn" data-tab="qa">3. Ask Tax Rules (Hybrid RAG)</button>
+    </div>
+
+    <!-- TAB 1: JSON Calculator -->
+    <section id="tab-calc" class="panel active">
+      <div class="card">
+        <h2>Taxpayer Profile (FY 2025-26 / AY 2026-27)</h2>
+        <div class="presets">
+          <span class="muted" style="align-self:center;">Quick Presets:</span>
+          <button class="preset-btn" type="button" onclick="applyPreset('salaried12')">₹12L Salaried (Zero Tax)</button>
+          <button class="preset-btn" type="button" onclick="applyPreset('capgains')">₹16.5L + Equity STCG/LTCG (ITR-2)</button>
+          <button class="preset-btn" type="button" onclick="applyPreset('oldfav')">₹18L High Deductions (Old Regime)</button>
+        </div>
+
+        <form id="itrForm">
+          <div class="grid">
+            <label class="field">Gross Salary (₹)
+              <input type="number" id="gross_salary" value="1200000" min="0" step="1000" />
+            </label>
+            <label class="field">Other Sources Income (₹)
+              <input type="number" id="other_sources_income" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Equity STCG u/s 111A (₹)
+              <input type="number" id="capital_gains_stcg" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Equity LTCG u/s 112A (₹)
+              <input type="number" id="capital_gains_ltcg" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">HRA Exemption u/s 10(13A) (₹)
+              <input type="number" id="hra_exemption" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Section 80C (Cap ₹1.5L)
+              <input type="number" id="section_80c" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Section 80D Health Ins. (₹)
+              <input type="number" id="section_80d" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">NPS u/s 80CCD(1B) (Cap ₹50K)
+              <input type="number" id="section_80ccd_1b" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Home Loan Int. u/s 24(b) (Cap ₹2L)
+              <input type="number" id="home_loan_interest_24b" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">TDS Already Paid (₹)
+              <input type="number" id="tds_paid" value="0" min="0" step="1000" />
+            </label>
+            <label class="field">Age (Years)
+              <input type="number" id="age" value="28" min="18" max="120" />
+            </label>
+            <label class="field">Residential Status
+              <select id="residential_status">
+                <option value="resident" selected>Resident</option>
+                <option value="rnor">RNOR</option>
+                <option value="nri">NRI</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="checks">
+            <label><input type="checkbox" id="is_salaried" checked /> Salaried / Pensioner</label>
+            <label><input type="checkbox" id="has_foreign_assets" /> Foreign Assets / US RSUs (Schedule FA)</label>
+            <label><input type="checkbox" id="has_business_or_profession_income" /> Business / Freelance / F&amp;O Income</label>
+          </div>
+
+          <button class="primary-btn" id="btnAnalyze" type="submit">Compare Old vs New Regime</button>
+          <div id="calcError" class="error-msg"></div>
+        </form>
+      </div>
+
+      <div id="resultsContainer" style="display:none;"></div>
+    </section>
+
+    <!-- TAB 2: PDF Upload -->
+    <section id="tab-pdf" class="panel">
+      <div class="card">
+        <h2>Upload Form 16 / AIS PDF (Processed In-Memory Only)</h2>
+        <p class="muted">PDFs are parsed in memory via <code>pdfplumber</code> without writing to disk, and PAN/Aadhaar/email values are masked before any LLM call.</p>
+        <div class="dropzone">
+          <input type="file" id="pdfInput" accept=".pdf" multiple />
+          <div style="margin-top:12px;">
+            <button class="primary-btn" id="btnUploadPdf" type="button">Extract &amp; Analyze PDFs</button>
+          </div>
+          <div id="pdfError" class="error-msg"></div>
+        </div>
+      </div>
+      <div id="pdfResultsContainer" style="display:none;"></div>
+    </section>
+
+    <!-- TAB 3: Hybrid RAG Q&A -->
+    <section id="tab-qa" class="panel">
+      <div class="card">
+        <h2>Ask Indian Income Tax Rules (BM25 + Qdrant RRF)</h2>
+        <div class="presets">
+          <button class="preset-btn" type="button" onclick="askSample('What is the Section 87A rebate under Section 115BAC for FY 2025-26?')">Sec 87A Rebate (115BAC)</button>
+          <button class="preset-btn" type="button" onclick="askSample('What is the LTCG tax rate and exemption under Section 112A?')">LTCG 112A Rate &amp; Exemption</button>
+          <button class="preset-btn" type="button" onclick="askSample('Do US RSUs require Schedule FA and ITR-2?')">US RSUs &amp; Schedule FA</button>
+        </div>
+        <input id="qaInput" class="qa-input" type="text" placeholder="Ask about ITR-1 vs ITR-2, Section 115BAC, 80C/80D/HRA, STCG 111A..." />
+        <button class="primary-btn" id="btnAskQa" type="button">Search Statutory Rules</button>
+        <div id="qaError" class="error-msg"></div>
+      </div>
+      <div id="qaResultsContainer" style="display:none;"></div>
+    </section>
+  </div>
+
+  <script>
+    const defaultApi = window.location.protocol === "file:" ? "http://localhost:8000" : window.location.origin;
+    const apiInput = document.getElementById("apiBase");
+    apiInput.value = defaultApi.replace(/\/$/, "");
+
+    function getApiBase() {
+      return apiInput.value.trim().replace(/\/$/, "");
+    }
+
+    function fmtINR(val) {
+      return "₹" + Number(val || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    async function checkHealth() {
+      const pill = document.getElementById("healthPill");
+      pill.className = "pill";
+      pill.textContent = "Checking...";
+      try {
+        const res = await fetch(getApiBase() + "/health");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        pill.className = "pill ok";
+        pill.textContent = `Online · ${data.indexed_chunks} KB chunks · ${data.llm_provider}`;
+      } catch (err) {
+        pill.className = "pill err";
+        pill.textContent = "Offline";
+      }
+    }
+    document.getElementById("btnCheckHealth").addEventListener("click", checkHealth);
+    checkHealth();
+
+    function applyPreset(name) {
+      const presets = {
+        salaried12: {
+          gross_salary: 1200000, other_sources_income: 0, capital_gains_stcg: 0, capital_gains_ltcg: 0,
+          hra_exemption: 0, section_80c: 0, section_80d: 0, section_80ccd_1b: 0, home_loan_interest_24b: 0,
+          tds_paid: 0, age: 28, residential_status: "resident", is_salaried: true,
+          has_foreign_assets: false, has_business_or_profession_income: false
+        },
+        capgains: {
+          gross_salary: 1650000, other_sources_income: 25000, capital_gains_stcg: 80000, capital_gains_ltcg: 225000,
+          hra_exemption: 240000, section_80c: 150000, section_80d: 25000, section_80ccd_1b: 0, home_loan_interest_24b: 0,
+          tds_paid: 140000, age: 29, residential_status: "resident", is_salaried: true,
+          has_foreign_assets: false, has_business_or_profession_income: false
+        },
+        oldfav: {
+          gross_salary: 1800000, other_sources_income: 0, capital_gains_stcg: 0, capital_gains_ltcg: 0,
+          hra_exemption: 300000, section_80c: 150000, section_80d: 50000, section_80ccd_1b: 50000, home_loan_interest_24b: 200000,
+          tds_paid: 150000, age: 32, residential_status: "resident", is_salaried: true,
+          has_foreign_assets: false, has_business_or_profession_income: false
+        }
+      };
+      const p = presets[name];
+      Object.entries(p).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (!el) return;
+        if (el.type === "checkbox") el.checked = v;
+        else el.value = v;
+      });
+    }
+
+    function renderAnalysis(data, containerId) {
+      const c = data.tax_comparison;
+      const n = c.new_regime;
+      const o = c.old_regime;
+      const best = c.recommended_regime === "new" ? n : o;
+      const netLabel = best.net_tax_payable_or_refund < 0 ? "Expected Refund" : "Net Tax Payable";
+      const netVal = Math.abs(best.net_tax_payable_or_refund);
+
+      const citesHtml = (data.citations || []).map(ct => `
+        <div class="cite-card">
+          <div class="cite-header">
+            <span>[${escapeHtml(ct.doc_id)}] ${escapeHtml(ct.section_title)}</span>
+            <span class="muted">RRF: ${ct.rrf_score}</span>
+          </div>
+          <div class="muted">${escapeHtml(ct.content)}</div>
+        </div>
+      `).join("");
+
+      const html = `
+        <div class="card">
+          <h2>Recommendation (${escapeHtml(c.financial_year)} / ${escapeHtml(c.assessment_year)})</h2>
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="label">Recommended ITR Form</div>
+              <div class="val accent">${escapeHtml(c.recommended_itr_form)}</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Best Tax Regime</div>
+              <div class="val good">${c.recommended_regime === "new" ? "New Regime (115BAC)" : "Old Regime"}</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Estimated Tax Savings</div>
+              <div class="val good">${fmtINR(c.tax_savings)}</div>
+            </div>
+            <div class="kpi">
+              <div class="label">${netLabel}</div>
+              <div class="val">${fmtINR(netVal)}</div>
+            </div>
+          </div>
+          <p class="muted"><strong>ITR Eligibility:</strong> ${escapeHtml((c.itr_form_reasons || []).join(" · "))}</p>
+
+          <h3>Side-by-Side Regime Breakdown</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th class="num">New Regime (115BAC)</th>
+                <th class="num">Old Regime</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Gross Total Income</td><td class="num">${fmtINR(n.gross_total_income)}</td><td class="num">${fmtINR(o.gross_total_income)}</td></tr>
+              <tr><td>Standard Deduction &amp; Exemptions</td><td class="num">${fmtINR(n.total_deductions_and_exemptions)}</td><td class="num">${fmtINR(o.total_deductions_and_exemptions)}</td></tr>
+              <tr><td>Normal Taxable Income</td><td class="num">${fmtINR(n.normal_taxable_income)}</td><td class="num">${fmtINR(o.normal_taxable_income)}</td></tr>
+              <tr><td>Special-Rate Capital Gains (111A/112A)</td><td class="num">${fmtINR(n.special_rate_income)}</td><td class="num">${fmtINR(o.special_rate_income)}</td></tr>
+              <tr><td>Slab Tax</td><td class="num">${fmtINR(n.slab_tax)}</td><td class="num">${fmtINR(o.slab_tax)}</td></tr>
+              <tr><td>Special-Rate Capital Gains Tax</td><td class="num">${fmtINR(n.special_rate_tax)}</td><td class="num">${fmtINR(o.special_rate_tax)}</td></tr>
+              <tr><td>Section 87A Rebate</td><td class="num">-${fmtINR(n.rebate_87a)}</td><td class="num">-${fmtINR(o.rebate_87a)}</td></tr>
+              <tr><td>Marginal Relief</td><td class="num">-${fmtINR(n.marginal_relief)}</td><td class="num">-${fmtINR(o.marginal_relief)}</td></tr>
+              <tr><td>Surcharge</td><td class="num">${fmtINR(n.surcharge)}</td><td class="num">${fmtINR(o.surcharge)}</td></tr>
+              <tr><td>Health &amp; Education Cess (4%)</td><td class="num">${fmtINR(n.health_education_cess)}</td><td class="num">${fmtINR(o.health_education_cess)}</td></tr>
+              <tr class="total-row"><td>Total Tax Liability</td><td class="num">${fmtINR(n.total_tax_liability)}</td><td class="num">${fmtINR(o.total_tax_liability)}</td></tr>
+            </tbody>
+          </table>
+
+          <h3 style="margin-top:20px;">Citation-Backed Filing Guide <span class="muted">(${escapeHtml(data.llm_provider_used)})</span></h3>
+          <div class="guide-box">${escapeHtml(data.filing_guide)}</div>
+
+          <h3 style="margin-top:20px;">Grounded Statutory Citations (Hybrid BM25 + Qdrant RRF)</h3>
+          ${citesHtml}
+        </div>
+      `;
+      const container = document.getElementById(containerId);
+      container.innerHTML = html;
+      container.style.display = "block";
+    }
+
+    document.getElementById("itrForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("calcError");
+      const btn = document.getElementById("btnAnalyze");
+      errEl.textContent = "";
+      btn.disabled = true;
+      try {
+        const payload = {
+          gross_salary: Number(document.getElementById("gross_salary").value || 0),
+          other_sources_income: Number(document.getElementById("other_sources_income").value || 0),
+          capital_gains_stcg: Number(document.getElementById("capital_gains_stcg").value || 0),
+          capital_gains_ltcg: Number(document.getElementById("capital_gains_ltcg").value || 0),
+          hra_exemption: Number(document.getElementById("hra_exemption").value || 0),
+          section_80c: Number(document.getElementById("section_80c").value || 0),
+          section_80d: Number(document.getElementById("section_80d").value || 0),
+          section_80ccd_1b: Number(document.getElementById("section_80ccd_1b").value || 0),
+          home_loan_interest_24b: Number(document.getElementById("home_loan_interest_24b").value || 0),
+          tds_paid: Number(document.getElementById("tds_paid").value || 0),
+          age: Number(document.getElementById("age").value || 30),
+          residential_status: document.getElementById("residential_status").value,
+          is_salaried: document.getElementById("is_salaried").checked,
+          has_foreign_assets: document.getElementById("has_foreign_assets").checked,
+          has_business_or_profession_income: document.getElementById("has_business_or_profession_income").checked,
+        };
+        const res = await fetch(getApiBase() + "/api/v1/analyze-itr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        renderAnalysis(await res.json(), "resultsContainer");
+      } catch (err) {
+        errEl.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btnUploadPdf").addEventListener("click", async () => {
+      const files = document.getElementById("pdfInput").files;
+      const errEl = document.getElementById("pdfError");
+      const btn = document.getElementById("btnUploadPdf");
+      errEl.textContent = "";
+      if (!files.length) {
+        errEl.textContent = "Please select at least one PDF file.";
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const formData = new FormData();
+        for (const f of files) formData.append("files", f);
+        const res = await fetch(getApiBase() + "/api/v1/analyze-itr-pdfs", {
+          method: "POST",
+          body: formData,
+        });
+        if (!res.ok) throw new Error(await res.text());
+        renderAnalysis(await res.json(), "pdfResultsContainer");
+      } catch (err) {
+        errEl.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function askSample(q) {
+      document.getElementById("qaInput").value = q;
+      runQa();
+    }
+
+    async function runQa() {
+      const question = document.getElementById("qaInput").value.trim();
+      const errEl = document.getElementById("qaError");
+      const btn = document.getElementById("btnAskQa");
+      errEl.textContent = "";
+      if (question.length < 3) {
+        errEl.textContent = "Enter a question (at least 3 characters).";
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await fetch(getApiBase() + "/api/v1/ask-tax-rules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, top_k: 4 }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const citesHtml = (data.citations || []).map(ct => `
+          <div class="cite-card">
+            <div class="cite-header">
+              <span>[${escapeHtml(ct.doc_id)}] ${escapeHtml(ct.section_title)}</span>
+              <span class="muted">RRF: ${ct.rrf_score}</span>
+            </div>
+            <div class="muted">${escapeHtml(ct.content)}</div>
+          </div>
+        `).join("");
+        const container = document.getElementById("qaResultsContainer");
+        container.innerHTML = `
+          <div class="card">
+            <h2>Answer <span class="muted">(${escapeHtml(data.llm_provider_used)})</span></h2>
+            <div class="guide-box">${escapeHtml(data.answer)}</div>
+            <h3 style="margin-top:18px;">Retrieved Statutory Chunks</h3>
+            ${citesHtml}
+          </div>
+        `;
+        container.style.display = "block";
+      } catch (err) {
+        errEl.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    document.getElementById("btnAskQa").addEventListener("click", runQa);
+  </script>
+</body>
+</html>

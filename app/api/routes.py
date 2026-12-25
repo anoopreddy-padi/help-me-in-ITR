@@ -1,7 +1,9 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import HTMLResponse
 
 from app.config import get_settings
 from app.schemas.itr_schemas import (
@@ -16,6 +18,16 @@ from app.schemas.itr_schemas import (
 from app.services.advisor_service import AdvisorService
 
 router = APIRouter()
+FRONTEND_INDEX = Path(__file__).resolve().parent.parent.parent / "frontend" / "index.html"
+
+
+@router.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def serve_frontend() -> HTMLResponse:
+    if FRONTEND_INDEX.exists():
+        return HTMLResponse(content=FRONTEND_INDEX.read_text(encoding="utf-8"))
+    return HTMLResponse(
+        content="<h1>help-me-in-ITR API</h1><p>Open <a href='/docs'>/docs</a> for Swagger UI.</p>"
+    )
 
 
 @lru_cache

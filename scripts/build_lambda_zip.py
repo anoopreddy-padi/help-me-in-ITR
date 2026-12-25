@@ -48,9 +48,11 @@ def build_zip(python_version: str = "3.11", skip_install: bool = False) -> Path:
             check=True,
         )
 
-    # Copy application code and statutory markdown knowledge base
+    # Copy application code, statutory markdown knowledge base, and static frontend UI
     shutil.copytree(ROOT_DIR / "app", BUILD_DIR / "app", dirs_exist_ok=True)
     shutil.copytree(ROOT_DIR / "data", BUILD_DIR / "data", dirs_exist_ok=True)
+    if (ROOT_DIR / "frontend").exists():
+        shutil.copytree(ROOT_DIR / "frontend", BUILD_DIR / "frontend", dirs_exist_ok=True)
 
     # Strip caches, dist-info, test suites, and unused pdfplumber visual rendering binaries
     for top_dir in PRUNE_TOP_LEVEL_DIRS:
