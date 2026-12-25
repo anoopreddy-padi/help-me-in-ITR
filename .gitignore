@@ -15,6 +15,11 @@ env/
 *.pem
 *.key
 
+# Build & Lambda artifacts
+dist/
+build/
+*.zip
+
 # Terraform
 .terraform/
 *.tfstate
@@ -23,6 +28,5 @@ env/
 
 # Local data / artifacts
 qdrant_storage/
-*.zip
 .DS_Store
 Thumbs.db

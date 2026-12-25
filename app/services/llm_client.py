@@ -65,9 +65,9 @@ class LLMClient:
             f"{bullets}"
         )
 
-    async def _call_groq(self, system_prompt: str, user_prompt: str) -> str:
+    async def _call_groq(self, system_prompt: str, user_prompt: str, api_key: str) -> str:
         headers = {
-            "Authorization": f"Bearer {self.settings.groq_api_key}",
+            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
         payload = {
@@ -120,9 +120,10 @@ class LLMClient:
         )
 
         provider = self.settings.llm_provider
-        if provider == "groq" and self.settings.groq_api_key:
+        groq_key = self.settings.resolve_groq_api_key()
+        if provider == "groq" and groq_key:
             try:
-                return await self._call_groq(system_prompt, user_prompt), f"groq:{self.settings.groq_model}"
+                return await self._call_groq(system_prompt, user_prompt, groq_key), f"groq:{self.settings.groq_model}"
             except Exception as exc:
                 logger.warning("Groq call failed (%s); falling back to deterministic guide.", exc)
         elif provider == "ollama":
@@ -147,9 +148,10 @@ class LLMClient:
         )
 
         provider = self.settings.llm_provider
-        if provider == "groq" and self.settings.groq_api_key:
+        groq_key = self.settings.resolve_groq_api_key()
+        if provider == "groq" and groq_key:
             try:
-                return await self._call_groq(system_prompt, user_prompt), f"groq:{self.settings.groq_model}"
+                return await self._call_groq(system_prompt, user_prompt, groq_key), f"groq:{self.settings.groq_model}"
             except Exception as exc:
                 logger.warning("Groq QA call failed (%s); falling back to deterministic excerpts.", exc)
         elif provider == "ollama":
