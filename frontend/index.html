@@ -314,70 +314,131 @@
 
     .trust-chip svg { color: var(--accent); flex-shrink: 0; }
 
-    /* Sticky Segmented Navigation Tabs */
-    .tabs-sticky-wrap {
-      position: sticky;
-      top: var(--topbar-h, 64px);
-      z-index: 35;
-      padding: 10px 20px 12px;
-      margin: -10px -20px 18px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: color-mix(in srgb, var(--bg) 86%, transparent);
-      border-bottom: 1px solid transparent;
-      transition: border-color 180ms ease;
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .tabs-sticky-wrap.is-stuck {
-      border-bottom-color: var(--border);
+    /* Inline Upload under Compute */
+    .upload-inline-wrap {
+      margin-top: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .nav-tabs {
-      display: inline-flex;
-      gap: 6px;
-      padding: 5px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      margin-bottom: 0;
-      max-width: 100%;
-      overflow-x: auto;
-      box-shadow: var(--shadow-card);
-    }
-
-    .tab-btn {
+    .btn-upload {
+      width: 100%;
+      min-height: 42px;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      min-height: 44px;
-      padding: 0 16px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1.5px dashed var(--border-strong);
+      color: var(--text);
       font-family: inherit;
       font-size: 0.88rem;
       font-weight: 600;
-      white-space: nowrap;
       cursor: pointer;
-      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+      transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
     }
 
-    .tab-btn:hover { color: var(--text); }
+    .btn-upload:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
 
-    .tab-btn.active {
+    .btn-upload:disabled { opacity: 0.6; cursor: wait; }
+
+    .upload-pw-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .upload-pw-row input {
+      flex: 1;
+      min-height: 36px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .upload-pw-row input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .upload-status {
+      display: none;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .upload-status.show { display: block; }
+
+    /* Inline Q&A Response / References Toggle */
+    .qa-response-wrap {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      animation: fadeSlideIn 200ms ease both;
+    }
+
+    .qa-response-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .qa-seg-toggle {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .qa-seg-btn {
+      min-height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .qa-seg-btn:hover { color: var(--text); }
+
+    .qa-seg-btn.active {
       background: var(--accent);
       color: var(--on-accent);
-      box-shadow: 0 4px 14px -4px color-mix(in srgb, var(--accent) 55%, transparent);
     }
 
-    .panel { display: none; }
-    .panel.active { display: block; animation: fadeSlideIn 240ms ease both; }
-
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .qa-tab-pane { display: none; }
+    .qa-tab-pane.active { display: block; animation: fadeSlideIn 180ms ease both; }
 
     /* Split Workspace for Tab 1 */
     .studio-grid {
@@ -1048,26 +1109,8 @@
       </div>
     </section>
 
-    <!-- Sticky Workspace Switcher (pins directly below topbar on scroll) -->
-    <div id="tabsStickyWrap" class="tabs-sticky-wrap">
-      <nav class="nav-tabs" role="tablist" aria-label="ITR Advisor Modes">
-        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="calc" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="12" x2="16" y2="12"></line><line x1="8" y1="16" x2="12" y2="16"></line></svg>
-          Tax Calculator
-        </button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="pdf" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
-          Form 16 / AIS Upload
-        </button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="qa" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-          Ask Tax Rules
-        </button>
-      </nav>
-    </div>
-
-    <!-- TAB 1: Tax Calculator (2-Column Split) -->
-    <section id="tab-calc" class="panel active" role="tabpanel">
+    <!-- Unified Single-Screen Workspace (2-Column Split) -->
+    <section id="workspace">
       <div class="studio-grid">
         <!-- Left Input Column -->
         <div class="card">
@@ -1083,10 +1126,30 @@
           </div>
 
           <form id="itrForm">
-            <button class="btn-primary" id="btnAnalyze" type="submit" style="margin-top:0; margin-bottom:10px;">
+            <button class="btn-primary" id="btnAnalyze" type="submit" style="margin-top:0;">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
               Compute &amp; Compare Regimes
             </button>
+
+            <!-- Upload Form 16 / AIS PDF right under Compute -->
+            <div class="upload-inline-wrap">
+              <input type="file" id="pdfInput" accept=".pdf" multiple class="sr-only" />
+              <button class="btn-upload" id="btnUploadPdf" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span id="uploadBtnLabel">Upload Form 16 / AIS PDF</span>
+              </button>
+              <div class="upload-pw-row">
+                <input type="password" id="pdfPassword" placeholder="PDF password (optional, for locked AIS / Form 16)" autocomplete="off" />
+                <button class="btn-secondary" id="btnExtractRetry" type="button" style="display:none; white-space:nowrap;">Unlock</button>
+              </div>
+              <div id="uploadStatus" class="upload-status" role="status"></div>
+              <div id="uploadWarnings" class="warn-banner" style="display:none; margin-top:0;"></div>
+            </div>
+
             <div id="calcError" class="error-banner" role="alert" style="margin-top:0; margin-bottom:10px;"></div>
 
             <div class="form-section-label">Income Heads</div>
@@ -1170,69 +1233,36 @@
           </form>
         </div>
 
-        <!-- Right Bento Results Column -->
-        <div id="resultsContainer" class="results-stack">
-          <div class="card empty-state">
-            <p>Click <strong>Compute &amp; Compare Regimes</strong> or choose a preset to see your Old vs. New Regime breakdown and applicable ITR form.</p>
+        <!-- Right Column: Ask Tax Rules (top) + Recommended Tax Regime & Comparison (below) -->
+        <div class="results-stack">
+          <!-- Inline Ask Tax Rules Card -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h2 class="card-title">Ask Indian Tax Rules</h2>
+            </div>
+            <div class="preset-row" style="margin-bottom:10px;">
+              <button class="preset-btn" type="button" onclick="askSample('What is the difference between ITR-1 and ITR-2?')">ITR-1 vs ITR-2</button>
+              <button class="preset-btn" type="button" onclick="askSample('What is the Section 87A rebate under Section 115BAC?')">Sec 87A Rebate</button>
+              <button class="preset-btn" type="button" onclick="askSample('What is the LTCG tax rate and exemption under Section 112A?')">LTCG 112A</button>
+              <button class="preset-btn" type="button" onclick="askSample('Do US RSUs require Schedule FA and ITR-2?')">US RSUs &amp; Schedule FA</button>
+            </div>
+            <div class="qa-bar">
+              <label for="qaInput" class="sr-only">Ask an Indian income tax question</label>
+              <input id="qaInput" class="qa-input" type="text" placeholder="Ask anything about Indian tax rules, ITR forms, deductions, or regimes..." />
+              <button class="btn-primary" id="btnAskQa" type="button">Get Answer</button>
+            </div>
+            <div id="qaError" class="error-banner" role="alert"></div>
+            <div id="qaResultsContainer"></div>
+          </div>
+
+          <!-- Recommended Tax Regime & Old vs New Comparison -->
+          <div id="resultsContainer" class="results-stack">
+            <div class="card empty-state">
+              <p>Click <strong>Compute &amp; Compare Regimes</strong>, upload a Form 16 / AIS PDF, or choose a preset to see your Old vs. New Regime breakdown.</p>
+            </div>
           </div>
         </div>
       </div>
-    </section>
-
-    <!-- TAB 2: PDF Upload -->
-    <section id="tab-pdf" class="panel" role="tabpanel">
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header">
-          <h2 class="card-title">Upload Form 16 / AIS PDF</h2>
-          <span class="card-badge">Private · Not Saved to Disk</span>
-        </div>
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Select or drop Form 16 or AIS PDF files">
-          <div class="dropzone-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
-          </div>
-          <div style="font-weight:600; font-size:0.98rem;">Drop Form 16 Part B or AIS PDFs here, or click to browse</div>
-          <div class="field-hint" style="margin-top:4px;">Your PDFs are read in memory and never saved. Personal IDs like PAN and Aadhaar are never stored.</div>
-          <input type="file" id="pdfInput" accept=".pdf" multiple class="sr-only" />
-          <div id="fileList" class="file-list"></div>
-        </div>
-
-        <div class="pdf-password-row">
-          <label class="field">
-            <span class="field-label">PDF Password <span class="field-hint">Optional · For locked AIS / Form 16 (usually lowercase PAN + DDMMYYYY)</span></span>
-            <input type="password" id="pdfPassword" placeholder="Leave blank if PDF is unlocked" autocomplete="off" />
-          </label>
-          <button class="btn-primary" id="btnUploadPdf" type="button">Extract &amp; Compare Tax Regimes</button>
-        </div>
-        <div id="pdfError" class="error-banner" role="alert"></div>
-      </div>
-      <div id="pdfResultsContainer" class="results-stack"></div>
-    </section>
-
-    <!-- TAB 3: Ask Tax Rules -->
-    <section id="tab-qa" class="panel" role="tabpanel">
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header">
-          <h2 class="card-title">Ask Indian Tax Rules</h2>
-        </div>
-        <div class="preset-row">
-          <button class="preset-btn" type="button" onclick="askSample('Who should file ITR-2?')">Who should file ITR-2?</button>
-          <button class="preset-btn" type="button" onclick="askSample('What is the Section 87A rebate under Section 115BAC?')">Sec 87A Rebate (115BAC)</button>
-          <button class="preset-btn" type="button" onclick="askSample('What is the LTCG tax rate and exemption under Section 112A?')">LTCG 112A Rate &amp; Exemption</button>
-          <button class="preset-btn" type="button" onclick="askSample('Do US RSUs require Schedule FA and ITR-2?')">US RSUs &amp; Schedule FA</button>
-          <button class="preset-btn" type="button" onclick="askSample('What is the surcharge cap on equity capital gains?')">Capital Gains Surcharge Cap</button>
-        </div>
-        <div class="qa-bar">
-          <label for="qaInput" class="sr-only">Ask an Indian income tax question</label>
-          <input id="qaInput" class="qa-input" type="text" placeholder="Ask about ITR-1 vs ITR-2, Section 115BAC slabs, 80C/80D/HRA, STCG 111A..." />
-          <button class="btn-primary" id="btnAskQa" type="button">Get Answer</button>
-        </div>
-        <div id="qaError" class="error-banner" role="alert"></div>
-      </div>
-      <div id="qaResultsContainer" class="results-stack"></div>
     </section>
   </main>
 
@@ -1323,18 +1353,7 @@
       return SOURCE_LABELS[sourceFile] || String(sourceFile || "Tax Rules").replace(/\.md$/i, "").replace(/_/g, " ");
     }
 
-    function switchToTab(tabName) {
-      document.querySelectorAll(".tab-btn").forEach(b => {
-        const active = b.dataset.tab === tabName;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      document.querySelectorAll(".panel").forEach(p => {
-        p.classList.toggle("active", p.id === "tab-" + tabName);
-      });
-    }
-
-    function loadProfileIntoCalculator(profile) {
+    function fillProfileForm(profile) {
       if (!profile) return;
       document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("selected"));
       Object.entries(profile).forEach(([k, v]) => {
@@ -1343,9 +1362,6 @@
         if (el.type === "checkbox") el.checked = Boolean(v);
         else el.value = v;
       });
-      switchToTab("calc");
-      runAnalyze();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function setError(elId, msg) {
@@ -1358,20 +1374,6 @@
         el.classList.remove("show");
       }
     }
-
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => {
-          b.classList.remove("active");
-          b.setAttribute("aria-selected", "false");
-        });
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        btn.setAttribute("aria-selected", "true");
-        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-      });
-    });
 
     // Presets
     const PRESETS = {
@@ -1438,50 +1440,8 @@
         </article>
       `).join("");
 
-      let extractedHtml = "";
-      const editBtnId = "edit_" + containerId;
-      if (data.extracted_profile) {
-        const p = data.extracted_profile;
-        const items = [
-          ["Gross Salary", p.gross_salary],
-          ["Other Sources", p.other_sources_income],
-          ["Equity STCG", p.capital_gains_stcg],
-          ["Equity LTCG", p.capital_gains_ltcg],
-          ["HRA Exemption", p.hra_exemption],
-          ["Section 80C", p.section_80c],
-          ["Section 80D", p.section_80d],
-          ["NPS 80CCD(1B)", p.section_80ccd_1b],
-          ["Home Loan 24(b)", p.home_loan_interest_24b],
-          ["TDS Paid", p.tds_paid],
-        ].filter(([, val]) => Number(val) > 0);
-
-        const itemsHtml = items.length
-          ? `<div class="extracted-grid">${items.map(([lbl, val]) => `
-              <div class="extracted-item">
-                <div class="extracted-label">${escapeHtml(lbl)}</div>
-                <div class="extracted-val mono">${fmtINR(val)}</div>
-              </div>`).join("")}</div>`
-          : `<div class="field-hint" style="margin-top:6px;">No standard numeric fields were detected automatically. You can review or enter your figures manually in the Tax Calculator.</div>`;
-
-        const warningsHtml = (data.extraction_warnings || []).length
-          ? `<div class="warn-banner">${data.extraction_warnings.map(w => `<div>${escapeHtml(w)}</div>`).join("")}</div>`
-          : "";
-
-        extractedHtml = `
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">Extracted Figures from Your PDF</h3>
-              <button id="${editBtnId}" class="btn-secondary" type="button">Edit in Tax Calculator</button>
-            </div>
-            ${itemsHtml}
-            ${warningsHtml}
-          </div>
-        `;
-      }
-
       const copyId = "copy_" + containerId;
       const html = `
-        ${extractedHtml}
         <div class="bento-kpis">
           <div class="kpi-tile kpi-span-7 winner">
             <div class="kpi-label">Recommended Tax Regime</div>
@@ -1567,10 +1527,6 @@
       const container = document.getElementById(containerId);
       container.innerHTML = html;
 
-      const editBtn = document.getElementById(editBtnId);
-      if (editBtn && data.extracted_profile) {
-        editBtn.addEventListener("click", () => loadProfileIntoCalculator(data.extracted_profile));
-      }
 
       const copyBtn = document.getElementById(copyId);
       if (copyBtn) {
@@ -1629,68 +1585,107 @@
     });
 
     // -------------------------------------------------------------------------
-    // Tab 2 Drag-and-Drop PDF Upload
+    // Inline PDF Upload -> Auto-fill Form & Compute Old vs New Regime
     // -------------------------------------------------------------------------
-    const dropzone = document.getElementById("dropzone");
     const pdfInput = document.getElementById("pdfInput");
-    const fileList = document.getElementById("fileList");
+    const btnUploadPdf = document.getElementById("btnUploadPdf");
+    const uploadBtnLabel = document.getElementById("uploadBtnLabel");
+    const pdfPasswordInput = document.getElementById("pdfPassword");
+    const btnExtractRetry = document.getElementById("btnExtractRetry");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const uploadWarnings = document.getElementById("uploadWarnings");
     let selectedFiles = [];
 
-    function renderSelectedFiles() {
-      fileList.innerHTML = selectedFiles.map(f => `
-        <span class="file-chip mono">${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</span>
-      `).join("");
-    }
+    async function processUploadedPdfs(files) {
+      if (!files || !files.length) return;
+      selectedFiles = files;
+      setError("calcError", "");
+      uploadWarnings.style.display = "none";
+      uploadWarnings.innerHTML = "";
+      uploadStatus.classList.remove("show");
+      btnUploadPdf.disabled = true;
+      btnExtractRetry.disabled = true;
+      uploadBtnLabel.textContent = "Extracting PDF...";
 
-    dropzone.addEventListener("click", () => pdfInput.click());
-    dropzone.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pdfInput.click(); }
-    });
-    pdfInput.addEventListener("change", () => {
-      selectedFiles = Array.from(pdfInput.files || []);
-      renderSelectedFiles();
-    });
-    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      selectedFiles = Array.from(e.dataTransfer.files || []).filter(f => f.name.toLowerCase().endsWith(".pdf"));
-      renderSelectedFiles();
-    });
-
-    document.getElementById("btnUploadPdf").addEventListener("click", async () => {
-      const btn = document.getElementById("btnUploadPdf");
-      setError("pdfError", "");
-      if (!selectedFiles.length) {
-        setError("pdfError", "Select or drop at least one PDF file first.");
-        return;
-      }
-      btn.disabled = true;
       try {
         const formData = new FormData();
-        for (const f of selectedFiles) formData.append("files", f);
-        const pdfPassword = (document.getElementById("pdfPassword").value || "").trim();
+        for (const f of files) formData.append("files", f);
+        const pdfPassword = (pdfPasswordInput.value || "").trim();
         if (pdfPassword) formData.append("password", pdfPassword);
+
         const res = await fetch(getApiBase() + "/api/v1/analyze-itr-pdfs", {
           method: "POST",
           body: formData,
         });
         if (!res.ok) throw new Error(await res.text());
-        renderAnalysis(await res.json(), "pdfResultsContainer");
+        const data = await res.json();
+
+        // Auto-fill all Taxpayer Profile fields from the extracted PDF
+        if (data.extracted_profile) {
+          fillProfileForm(data.extracted_profile);
+        }
+
+        // Immediately populate the New vs Old Tax Regime comparison
+        renderAnalysis(data, "resultsContainer");
+
+        const fileNames = files.map(f => f.name).join(", ");
+        const warnings = data.extraction_warnings || [];
+        if (warnings.length) {
+          uploadWarnings.innerHTML = warnings.map(w => `<div>${escapeHtml(w)}</div>`).join("");
+          uploadWarnings.style.display = "block";
+          btnExtractRetry.style.display = "inline-flex";
+        } else {
+          btnExtractRetry.style.display = "none";
+          uploadStatus.textContent = "Auto-filled from " + fileNames;
+          uploadStatus.classList.add("show");
+        }
       } catch (err) {
-        setError("pdfError", "Could not analyze PDF: " + err.message);
+        setError("calcError", "Could not extract PDF: " + err.message);
       } finally {
-        btn.disabled = false;
+        btnUploadPdf.disabled = false;
+        btnExtractRetry.disabled = false;
+        uploadBtnLabel.textContent = "Upload Form 16 / AIS PDF";
+      }
+    }
+
+    btnUploadPdf.addEventListener("click", () => {
+      pdfInput.value = "";
+      pdfInput.click();
+    });
+
+    pdfInput.addEventListener("change", () => {
+      const files = Array.from(pdfInput.files || []);
+      if (files.length) processUploadedPdfs(files);
+    });
+
+    btnExtractRetry.addEventListener("click", () => {
+      if (selectedFiles.length) processUploadedPdfs(selectedFiles);
+    });
+
+    pdfPasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && selectedFiles.length) {
+        e.preventDefault();
+        processUploadedPdfs(selectedFiles);
       }
     });
 
     // -------------------------------------------------------------------------
-    // Tab 3 Ask Tax Rules
+    // Inline Ask Tax Rules (Response / References Toggle)
     // -------------------------------------------------------------------------
     function askSample(q) {
       document.getElementById("qaInput").value = q;
       runQa();
+    }
+
+    function switchQaView(tab) {
+      document.querySelectorAll(".qa-seg-btn").forEach(b => {
+        const active = b.dataset.qaview === tab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      document.querySelectorAll(".qa-tab-pane").forEach(p => {
+        p.classList.toggle("active", p.id === "qaPane-" + tab);
+      });
     }
 
     async function runQa() {
@@ -1702,6 +1697,7 @@
         return;
       }
       btn.disabled = true;
+      btn.textContent = "Thinking...";
       try {
         const res = await fetch(getApiBase() + "/api/v1/ask-tax-rules", {
           method: "POST",
@@ -1710,7 +1706,8 @@
         });
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        const citesHtml = (data.citations || []).map(ct => `
+        const cites = data.citations || [];
+        const citesHtml = cites.map(ct => `
           <article class="cite-card">
             <div class="cite-top">
               <span class="cite-id">${escapeHtml(friendlySource(ct.source_file))}</span>
@@ -1719,25 +1716,39 @@
             <div class="cite-body">${escapeHtml(ct.content)}</div>
           </article>
         `).join("");
+
         document.getElementById("qaResultsContainer").innerHTML = `
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">Tax Rule Answer</h3>
+          <div class="qa-response-wrap">
+            <div class="qa-response-bar">
+              <div class="qa-seg-toggle" role="tablist" aria-label="Answer view">
+                <button class="qa-seg-btn active" role="tab" aria-selected="true" data-qaview="response" type="button">Response</button>
+                <button class="qa-seg-btn" role="tab" aria-selected="false" data-qaview="references" type="button">References (${cites.length})</button>
+              </div>
+              <button class="btn-secondary" id="btnClearQa" type="button">Clear</button>
             </div>
-            <div class="guide-box">${escapeHtml(data.answer)}</div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <h3 class="card-title">Reference Sections</h3>
-              <span class="card-badge">${data.citations.length} Matched Rules</span>
+            <div id="qaPane-response" class="qa-tab-pane active" role="tabpanel">
+              <div class="guide-box">${escapeHtml(data.answer)}</div>
             </div>
-            <div class="cite-grid">${citesHtml}</div>
+            <div id="qaPane-references" class="qa-tab-pane" role="tabpanel">
+              <div class="cite-grid">${citesHtml}</div>
+            </div>
           </div>
         `;
+
+        document.querySelectorAll(".qa-seg-btn").forEach(b => {
+          b.addEventListener("click", () => switchQaView(b.dataset.qaview));
+        });
+        const clearBtn = document.getElementById("btnClearQa");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            document.getElementById("qaResultsContainer").innerHTML = "";
+          });
+        }
       } catch (err) {
         setError("qaError", "Search failed: " + err.message);
       } finally {
         btn.disabled = false;
+        btn.textContent = "Get Answer";
       }
     }
 
@@ -1745,23 +1756,6 @@
     document.getElementById("qaInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); runQa(); }
     });
-
-    // Keep sticky 3-tab bar aligned flush below the sticky topbar at any viewport height
-    const topbarEl = document.querySelector(".topbar");
-    const tabsStickyWrap = document.getElementById("tabsStickyWrap");
-    function syncStickyOffset() {
-      if (!topbarEl || !tabsStickyWrap) return;
-      const h = topbarEl.getBoundingClientRect().height;
-      document.documentElement.style.setProperty("--topbar-h", h + "px");
-      const rect = tabsStickyWrap.getBoundingClientRect();
-      tabsStickyWrap.classList.toggle("is-stuck", rect.top <= h + 1);
-    }
-    if (typeof ResizeObserver !== "undefined" && topbarEl) {
-      new ResizeObserver(syncStickyOffset).observe(topbarEl);
-    }
-    window.addEventListener("resize", syncStickyOffset, { passive: true });
-    window.addEventListener("scroll", syncStickyOffset, { passive: true });
-    syncStickyOffset();
 
     // Boot: check API health & auto-populate the default ₹12L scenario so dashboard is immediately live
     checkHealth().then(ok => { if (ok) runAnalyze(); });
