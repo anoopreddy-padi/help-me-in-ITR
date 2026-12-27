@@ -127,3 +127,28 @@ def test_pdf_parser_ignores_statutory_section_numbers_in_traces_form16() -> None
     assert profile.section_80c == 150_000.0
     assert profile.section_80d == 25_000.0
     assert profile.tds_paid == 345_000.0
+
+
+def test_pdf_parser_extracts_ais_part_b1_b7_and_b3_tables() -> None:
+    sample_ais = """
+    Annual Information Statement (AIS)
+    Part B1-Information relating to tax deducted or collected at source
+    Interest from deposit
+    2 | TDS-194A | Interest other than "Interest on Securities" received (Section 194A) | HDFC BANK LIMITED
+    SR. NO. | QUARTER | DATE OF PAYMENT/CREDIT | AMOUNT PAID/CREDITED
+    1 | Q4(Jan-Mar) | 31/03/2026 | 50,166
+    Part B7-Any other information in relation to sub-rule (2) of rule 114-I
+    1 | TDS-Ann.II-SAL | Salary (TDS Annexure II) | J P MORGAN SERVICES INDIA PRIVATE LIMITED
+    SR. NO. | EMPLOYMENT START DATE | EMPLOYMENT END DATE | GROSS SALARY U/S 17(1) | VALUE OF PERQUISITES U/S 17(2)
+    1 | 01/04/2025 | 31/03/2026 | 18,56,578 | 7,267
+    Part B3-Information relating to payment of taxes
+    SR. NO. | FINANCIAL YEAR | MAJOR HEAD | MINOR HEAD | TAX (A) | SURCHARGE (B) | EDUCATION CESS (C) | OTHERS (D) | TOTAL (A+B+C+D)
+    1 | 2024-25 | Income Tax | Self Assessment | 5,940 | 0 | 0 | 0 | 5,940
+    """
+    parser = PDFDocumentParser()
+    profile, warnings = parser.parse_text_to_profile(sample_ais)
+
+    assert warnings == []
+    assert profile.gross_salary == 1_863_845.0
+    assert profile.other_sources_income == 50_166.0
+    assert profile.tds_paid == 5_940.0

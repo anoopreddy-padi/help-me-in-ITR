@@ -1,6 +1,6 @@
 from io import BytesIO
 import re
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import pdfplumber
 
@@ -25,6 +25,8 @@ STATUTORY_REF_REGEX = re.compile(
 )
 
 AMOUNT_TOKEN_REGEX = re.compile(r"(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)", flags=re.IGNORECASE)
+PURE_NUMBER_REGEX = re.compile(r"^\s*(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)\s*$", flags=re.IGNORECASE)
+DATE_REGEX = re.compile(r"\b\d{2}[/-]\d{2}[/-]\d{4}\b")
 
 
 def mask_pii(text: str) -> str:
@@ -35,9 +37,24 @@ def mask_pii(text: str) -> str:
     return masked
 
 
+def _parse_pure_number(cell: str) -> Optional[float]:
+    """Parse a single table cell as a monetary float, ignoring dates and non-numeric strings."""
+    cleaned = cell.strip()
+    if not cleaned or DATE_REGEX.search(cleaned):
+        return None
+    match = PURE_NUMBER_REGEX.match(cleaned)
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", ""))
+    except ValueError:
+        return None
+
+
 def _extract_amount_from_line(line: str, min_value: float = 0.0) -> Optional[float]:
     """Strip statutory section numbers from a line and return the rightmost monetary figure, or None."""
     cleaned = STATUTORY_REF_REGEX.sub(" ", line)
+    cleaned = DATE_REGEX.sub(" ", cleaned)
     # Remove leading row numbering like "1." or "3." or "21."
     cleaned = re.sub(r"^\s*\d+[\.\)]\s*", "", cleaned)
     # Remove pipe-separated leading row numbers like "1. | ..."
@@ -90,6 +107,144 @@ def _find_line_amount(
     return 0.0
 
 
+def _extract_ais_sections(lines: List[str]) -> Dict[str, float]:
+    """Parse Income Tax Portal Annual Information Statement (AIS) multi-row tables.
+
+    Handles:
+      - Part B7 (TDS-Ann.II-SAL): GROSS SALARY U/S 17(1) + VALUE OF PERQUISITES U/S 17(2) + PROFITS IN LIEU U/S 17(3)
+      - Part B1 (TDS-192): Monthly/quarterly salary AMOUNT PAID/CREDITED rows (fallback if Part B7 absent)
+      - Part B1 (TDS-194A / Interest from deposit / savings bank / Dividend): AMOUNT PAID/CREDITED rows
+      - Part B3 (Payment of taxes): TOTAL (A+B+C+D)
+    """
+    ais: Dict[str, float] = {
+        "gross_salary_b7": 0.0,
+        "gross_salary_b1": 0.0,
+        "other_sources": 0.0,
+        "tds_or_tax_paid": 0.0,
+    }
+
+    current_section: Optional[str] = None
+    active_amount_col: Optional[int] = None
+    b7_salary_cols: List[int] = []
+    b3_total_col: Optional[int] = None
+
+    for line in lines:
+        low = line.lower()
+
+        # Detect AIS section transitions
+        if "tds-ann.ii-sal" in low or "salary (tds annexure ii)" in low:
+            current_section = "salary_b7"
+            active_amount_col = None
+            b7_salary_cols = []
+            continue
+        if "tds-192" in low or "salary received (section 192)" in low:
+            current_section = "salary_b1"
+            active_amount_col = None
+            continue
+        if (
+            "tds-194a" in low
+            or "interest from deposit" in low
+            or "interest from savings" in low
+            or "interest other than" in low
+            or "sft-16" in low
+            or "dividend" in low
+            and ("sft-15" in low or "tds-194" in low or low.strip() == "dividend")
+        ):
+            current_section = "other_sources"
+            active_amount_col = None
+            continue
+        if "part b3" in low or "information relating to payment of taxes" in low:
+            current_section = "tax_payment"
+            active_amount_col = None
+            b3_total_col = None
+            continue
+        if (
+            "sft-005" in low
+            or "purchase of time deposits" in low
+            or "sft-18" in low
+            or "purchase of mutual funds" in low
+            or "part b4" in low
+            or "part b2" in low
+        ):
+            current_section = None
+            active_amount_col = None
+            b7_salary_cols = []
+            b3_total_col = None
+            continue
+
+        # Parse pipe-delimited table rows extracted by pdfplumber
+        if "|" in line:
+            cells = [c.strip() for c in line.split("|")]
+            cells_low = [c.lower() for c in cells]
+
+            # Part B7 Salary header row: GROSS SALARY U/S 17(1) | VALUE OF PERQUISITES U/S 17(2) | ...
+            if any("gross salary" in c and "17(1)" in c for c in cells_low):
+                current_section = "salary_b7"
+                b7_salary_cols = [
+                    i
+                    for i, c in enumerate(cells_low)
+                    if ("gross salary" in c or "perquisite" in c or "profits in lieu" in c)
+                ]
+                continue
+
+            # Part B1 detail header row: SR. NO. | QUARTER | DATE OF PAYMENT/CREDIT | AMOUNT PAID/CREDITED
+            if any("amount paid/credited" in c or "amount paid / credited" in c for c in cells_low):
+                for i, c in enumerate(cells_low):
+                    if "amount paid" in c or "gross amount" in c:
+                        active_amount_col = i
+                        break
+                continue
+
+            # Part B3 tax payment header row: ... | TOTAL (A+B+C+D)
+            if any("total (a+b+c+d)" in c or "total(a+b+c+d)" in c for c in cells_low):
+                current_section = "tax_payment"
+                for i, c in enumerate(cells_low):
+                    if "total" in c and "a+b" in c:
+                        b3_total_col = i
+                        break
+                continue
+
+            # Consume data rows for the active AIS table
+            if current_section == "salary_b7" and b7_salary_cols:
+                row_total = 0.0
+                for col_idx in b7_salary_cols:
+                    if col_idx < len(cells):
+                        val = _parse_pure_number(cells[col_idx])
+                        if val is not None and val > 0:
+                            row_total += val
+                if row_total > 0:
+                    ais["gross_salary_b7"] += row_total
+                    continue
+
+            if current_section in ("salary_b1", "other_sources") and active_amount_col is not None:
+                if active_amount_col < len(cells):
+                    val = _parse_pure_number(cells[active_amount_col])
+                    if val is not None and val > 0:
+                        if current_section == "salary_b1":
+                            ais["gross_salary_b1"] += val
+                        else:
+                            ais["other_sources"] += val
+                        continue
+
+            if current_section == "tax_payment" and b3_total_col is not None:
+                if b3_total_col < len(cells):
+                    val = _parse_pure_number(cells[b3_total_col])
+                    if val is not None and val > 0:
+                        ais["tds_or_tax_paid"] += val
+                        continue
+
+        # Also handle plain-text (non-pipe) quarterly rows under Part B1 (e.g., "1 Q4(Jan-Mar) 31/03/2026 50,166")
+        elif current_section in ("salary_b1", "other_sources") and re.search(r"\bQ[1-4]\s*\(", line):
+            val = _extract_amount_from_line(line, min_value=1.0)
+            if val is not None and val > 0:
+                if current_section == "salary_b1":
+                    ais["gross_salary_b1"] += val
+                else:
+                    ais["other_sources"] += val
+
+    return ais
+
+
 class PDFDocumentParser:
     """In-memory Form 16 / AIS PDF parser using pdfplumber (never writes uploads to disk)."""
 
@@ -119,8 +274,11 @@ class PDFDocumentParser:
         warnings: List[str] = []
         lines = [ln.strip() for ln in combined_text.splitlines() if ln.strip()]
 
+        # Extract structured AIS multi-row tables if present
+        ais = _extract_ais_sections(lines)
+
         # 1. Gross Salary: prefer explicit single-line Gross Salary, Form 16 Part B Item 1(d) Total,
-        # Gross emoluments, or Item 3 Total salary before falling back to Section 17(1) alone.
+        # Gross emoluments, or Item 3 Total salary before falling back to AIS Part B7 / B1 or Section 17(1).
         gross_salary = _find_line_amount(
             lines,
             [
@@ -138,6 +296,8 @@ class PDFDocumentParser:
             min_value=1000.0,
             allow_next_line=False,
         )
+        if gross_salary == 0.0:
+            gross_salary = ais["gross_salary_b7"] or ais["gross_salary_b1"]
         if gross_salary == 0.0:
             gross_salary = _find_line_amount(
                 lines,
@@ -210,6 +370,9 @@ class PDFDocumentParser:
             ],
             min_value=10.0,
         )
+        if other_sources == 0.0 and ais["other_sources"] > 0:
+            other_sources = ais["other_sources"]
+
         stcg = _find_line_amount(
             lines,
             [
@@ -238,6 +401,8 @@ class PDFDocumentParser:
             ],
             min_value=10.0,
         )
+        if tds_paid == 0.0 and ais["tds_or_tax_paid"] > 0:
+            tds_paid = ais["tds_or_tax_paid"]
 
         if gross_salary == 0.0 and other_sources == 0.0 and stcg == 0.0 and ltcg == 0.0:
             warnings.append(
@@ -270,7 +435,7 @@ class PDFDocumentParser:
                 text = self.extract_text_from_bytes(content, password=password)
                 if not text.strip():
                     warnings.append(
-                        f"{filename}: No selectable text found (this happens when a locked AIS/Form 16 is printed to PDF to remove its password). Upload the original PDF with its password, or enter those figures in the Tax Calculator."
+                        f"{filename}: No selectable text found (Income Tax portal AIS PDFs or printed-to-PDF copies often render text as vector outlines). Upload Form 16 Part B for automatic extraction, or enter your AIS figures in the Tax Calculator."
                     )
                 else:
                     combined_text_parts.append(text)
