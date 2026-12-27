@@ -39,7 +39,7 @@ async def serve_favicon() -> Response:
     )
 
 
-@router.get("/", response_class=HTMLResponse, include_in_schema=False)
+@router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
 async def serve_frontend() -> HTMLResponse:
     if FRONTEND_INDEX.exists():
         return HTMLResponse(content=FRONTEND_INDEX.read_text(encoding="utf-8"))
@@ -53,7 +53,7 @@ def get_advisor_service() -> AdvisorService:
     return AdvisorService(get_settings())
 
 
-@router.get("/health", response_model=HealthResponse, tags=["System"])
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse, tags=["System"])
 async def health_check() -> HealthResponse:
     settings = get_settings()
     advisor = get_advisor_service()

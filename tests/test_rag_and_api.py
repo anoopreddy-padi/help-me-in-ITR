@@ -69,6 +69,9 @@ def test_api_endpoints_end_to_end() -> None:
         assert health_data["status"] == "ok"
         assert health_data["indexed_chunks"] >= 10
 
+        health_head = client.head("/health")
+        assert health_head.status_code == 200
+
         analyze = client.post(
             "/api/v1/analyze-itr",
             json={
