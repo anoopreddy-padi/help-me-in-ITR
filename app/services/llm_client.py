@@ -83,25 +83,54 @@ class LLMClient:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
-        payload = {
-            "model": self.settings.groq_model,
-            "temperature": 0.1,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": mask_pii(user_prompt)},
-            ],
-        }
+        # Try configured model first; fall back to Groq's current free-tier production models
+        # if an older/deprecated model ID (e.g. llama-3.3-70b-versatile) returns 404.
+        candidate_models = [self.settings.groq_model]
+        for fallback_model in ("openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+            if fallback_model not in candidate_models:
+                candidate_models.append(fallback_model)
+
+        last_exc: Exception | None = None
         async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(
-                self.settings.groq_api_url, headers=headers, json=payload
-            )
-            if resp.status_code >= 400:
-                logger.warning(
-                    "Groq HTTP %s response: %s", resp.status_code, resp.text[:300]
+            for model_id in candidate_models:
+                payload = {
+                    "model": model_id,
+                    "temperature": 0.1,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": mask_pii(user_prompt)},
+                    ],
+                }
+                if model_id.startswith("openai/gpt-oss"):
+                    payload["reasoning_effort"] = "low"
+
+                resp = await client.post(
+                    self.settings.groq_api_url, headers=headers, json=payload
                 )
-            resp.raise_for_status()
-            data = resp.json()
-            return self._strip_markdown(data["choices"][0]["message"]["content"].strip())
+                if resp.status_code == 404:
+                    logger.warning(
+                        "Groq model '%s' returned 404 (%s); trying next model.",
+                        model_id,
+                        resp.text[:200],
+                    )
+                    last_exc = httpx.HTTPStatusError(
+                        f"404 for model {model_id}", request=resp.request, response=resp
+                    )
+                    continue
+                if resp.status_code >= 400:
+                    logger.warning(
+                        "Groq HTTP %s response for '%s': %s",
+                        resp.status_code,
+                        model_id,
+                        resp.text[:300],
+                    )
+                resp.raise_for_status()
+                data = resp.json()
+                return self._strip_markdown(data["choices"][0]["message"]["content"].strip())
+
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("No Groq models succeeded.")
 
     async def _call_ollama(self, system_prompt: str, user_prompt: str) -> str:
         payload = {
@@ -158,10 +187,15 @@ class LLMClient:
     ) -> Tuple[str, str]:
         """Answer a natural-language Indian tax question grounded in retrieved chunks."""
         system_prompt = (
-            "You are a helpful Indian Income Tax advisor. "
-            "Answer the user's question clearly and directly using ONLY the provided tax rules. "
-            "Write in clean plain text with short bullet points where helpful (no markdown bold ** or raw chunk IDs). "
-            "If the provided rules do not cover a detail, state that briefly rather than guessing."
+            "You are a knowledgeable Indian Income Tax advisor. "
+            "Start with a direct 1-2 sentence answer to the user's specific question, followed by "
+            "3-5 concise bullet points explaining the relevant rules or next steps. "
+            "Use the provided FY 2025-26 (AY 2026-27) tax rule excerpts as your primary source of truth "
+            "for slab rates, rebates, and ITR form rules; for broader Indian Income Tax questions not "
+            "fully covered in the excerpts (such as term insurance under 80C/10(10D), HRA, or NPS), "
+            "answer accurately using established Indian Income Tax Act rules without contradicting the excerpts. "
+            "Write in clean plain text (no markdown bold **, no tables, no raw chunk IDs). "
+            "Keep the total response concise (under 180 words)."
         )
         user_prompt = (
             f"Question: {question}\n\n"

@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # LLM Provider settings
     llm_provider: Literal["groq", "ollama", "fallback"] = "fallback"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     groq_api_url: str = "https://api.groq.com/openai/v1/chat/completions"
 
     # AWS SSM Parameter Store (Standard Tier, $0/month) for serverless deployments
