@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import List
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from app.config import get_settings
 from app.schemas.itr_schemas import (
@@ -19,6 +19,24 @@ from app.services.advisor_service import AdvisorService
 
 router = APIRouter()
 FRONTEND_INDEX = Path(__file__).resolve().parent.parent.parent / "frontend" / "index.html"
+
+
+FAVICON_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+    "<rect width='64' height='64' rx='16' fill='#047857'/>"
+    "<path d='M21 19h22M21 28h22M28 19c6 0 10 3.5 10 9s-4 9-10 9h-7l17 14' "
+    "fill='none' stroke='#ffffff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/>"
+    "</svg>"
+)
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+async def serve_favicon() -> Response:
+    return Response(
+        content=FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)
