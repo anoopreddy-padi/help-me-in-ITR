@@ -131,24 +131,37 @@ def test_pdf_parser_ignores_statutory_section_numbers_in_traces_form16() -> None
 
 def test_pdf_parser_extracts_ais_part_b1_b7_and_b3_tables() -> None:
     sample_ais = """
-    Annual Information Statement (AIS)
-    Part B1-Information relating to tax deducted or collected at source
-    Interest from deposit
-    2 | TDS-194A | Interest other than "Interest on Securities" received (Section 194A) | HDFC BANK LIMITED
-    SR. NO. | QUARTER | DATE OF PAYMENT/CREDIT | AMOUNT PAID/CREDITED
-    1 | Q4(Jan-Mar) | 31/03/2026 | 50,166
-    Part B7-Any other information in relation to sub-rule (2) of rule 114-I
-    1 | TDS-Ann.II-SAL | Salary (TDS Annexure II) | J P MORGAN SERVICES INDIA PRIVATE LIMITED
-    SR. NO. | EMPLOYMENT START DATE | EMPLOYMENT END DATE | GROSS SALARY U/S 17(1) | VALUE OF PERQUISITES U/S 17(2)
-    1 | 01/04/2025 | 31/03/2026 | 18,56,578 | 7,267
-    Part B3-Information relating to payment of taxes
-    SR. NO. | FINANCIAL YEAR | MAJOR HEAD | MINOR HEAD | TAX (A) | SURCHARGE (B) | EDUCATION CESS (C) | OTHERS (D) | TOTAL (A+B+C+D)
-    1 | 2024-25 | Income Tax | Self Assessment | 5,940 | 0 | 0 | 0 | 5,940
+    Annual Information Statement (AIS) Financial Year 2025-26
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    1 | TDS-192 | Salary received (Section 192) | J P MORGAN SERVICES INDIA PRIVATE LIMITED | 12 | 18,63,848
+    SR. NO. | QUARTER | DATE OF PAYMENT/CREDIT | AMOUNT PAID/CREDITED | TDS DEDUCTED | TDS DEPOSITED | STATUS
+    1 | Q4(Jan-Mar) | 31/03/2026 | 1,24,234 | 5,181 | 5,181 | Active
+    2 | Q4(Jan-Mar) | 28/02/2026 | 2,15,800 | 25,574 | 25,574 | Active
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    2 | TDS-194A | Interest other than "Interest on Securities" received (Section 194A) | HDFC BANK LIMITED | 1 | 50,166
+    SR. NO. | QUARTER | DATE OF PAYMENT/CREDIT | AMOUNT PAID/CREDITED | TDS DEDUCTED | TDS DEPOSITED | STATUS
+    1 | Q4(Jan-Mar) | 31/03/2026 | 50,166 | 5,017 | 5,017 | Active
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    1 | SFT-015 | Dividend income (SFT-015) | I T C LIMITED | 1 | 325
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    2 | SFT-016(SB) | Interest income (SFT-016) – Savings | HDFC BANK LIMITED | 1 | 11,647
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    3 | SFT-016(SB) | Interest income (SFT-016) – Savings | STATE BANK OF INDIA | 2 | 716
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    4 | SFT-016(TD) | Interest income (SFT-016) – Term Deposit | HDFC BANK LIMITED | 2 | 50,166
+    SR. NO. | AMC NAME (CODE) | DATE OF SALE/ TRANSFER | SECURITY CLASS | SECURITY NAME | DEBIT TYPE | CREDIT TYPE | ASSET TYPE | QUANTITY | SALE PRICE PER UNIT | SALES CONSIDERATION | STT | COST OF ACQUISITION | UNIT FMV | FAIR MARKET VALUE | INDEXED COST OF ACQUISITION | STATUS
+    1 | DSP AMC | 02/05/2025 | Unit of Equity Oriented Mutual Fund | DSP Nifty Next 50 | AMC (redemption) | AMC (purchase) | Short term | 1,243.83 | 25.30 | 31,469 | 0.31 | 30,000.00 | 0 | 0 | 0 | Active
+    2 | Quant MF | 02/05/2025 | Unit of Equity Oriented Mutual Fund | Quant Small Cap | AMC (redemption) | AMC (purchase) | Short term | 78.03 | 253.38 | 19,770 | 0.20 | 20,000.14 | 0 | 0 | 0 | Active
+    SR. NO. | INFORMATION CODE | INFORMATION DESCRIPTION | INFORMATION SOURCE | COUNT | AMOUNT
+    1 | TDS-Ann.II-SAL | Salary (TDS Annexure II) | J P MORGAN SERVICES INDIA PRIVATE LIMITED | 1 | 18,63,845
+    SR. NO. | EMPLOYMENT START DATE | EMPLOYMENT END DATE | GROSS SALARY U/S 17(1) | VALUE OF PERQUISITES U/S 17(2) | PROFITS IN LIEU OF SALARY U/S 17(3) | GROSS SALARY | STATUS
+    1 | 01/04/2025 | 31/03/2026 | 18,56,578 | 7,267 | 0 | 18,63,845 | Active
     """
     parser = PDFDocumentParser()
     profile, warnings = parser.parse_text_to_profile(sample_ais)
 
     assert warnings == []
     assert profile.gross_salary == 1_863_845.0
-    assert profile.other_sources_income == 50_166.0
-    assert profile.tds_paid == 5_940.0
+    assert profile.other_sources_income == 62_854.0
+    assert profile.capital_gains_stcg == 1_238.86
+    assert profile.tds_paid == 35_772.0
