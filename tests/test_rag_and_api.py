@@ -113,6 +113,18 @@ def test_api_endpoints_end_to_end() -> None:
         assert "ITR-4" in itr4_body["citations"][0]["section_title"]
         assert "44ADA" in itr4_body["answer"]
 
+        compare_qa = client.post(
+            "/api/v1/ask-tax-rules",
+            json={"question": "what is the difference between ITR1 & ITR2", "top_k": 4},
+        )
+        assert compare_qa.status_code == 200
+        compare_body = compare_qa.json()
+        top_two_titles = [c["section_title"] for c in compare_body["citations"][:2]]
+        assert any("ITR-1" in t for t in top_two_titles)
+        assert any("ITR-2" in t for t in top_two_titles)
+        assert "**" not in compare_body["answer"]
+        assert "ITR-1" in compare_body["answer"] and "ITR-2" in compare_body["answer"]
+
 
 def test_pdf_parser_ignores_statutory_section_numbers_in_traces_form16() -> None:
     traces_form16 = """

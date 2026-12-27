@@ -51,11 +51,11 @@ class Settings(BaseSettings):
 
     def resolve_groq_api_key(self) -> str:
         """Return GROQ_API_KEY from env/.env, or lazily fetch from AWS SSM Parameter Store."""
-        if self.groq_api_key:
-            return self.groq_api_key
+        if self.groq_api_key and self.groq_api_key.strip():
+            return self.groq_api_key.strip()
         if not self.ssm_groq_api_key_param:
             return ""
-        return _fetch_ssm_parameter(self.ssm_groq_api_key_param, self.aws_region) or ""
+        return (_fetch_ssm_parameter(self.ssm_groq_api_key_param, self.aws_region) or "").strip()
 
 
 @lru_cache(maxsize=8)

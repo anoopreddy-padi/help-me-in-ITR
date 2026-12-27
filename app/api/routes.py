@@ -57,11 +57,18 @@ def get_advisor_service() -> AdvisorService:
 async def health_check() -> HealthResponse:
     settings = get_settings()
     advisor = get_advisor_service()
+    groq_key = settings.resolve_groq_api_key()
+    if groq_key and settings.llm_provider in ("groq", "fallback"):
+        active_provider = f"groq:{settings.groq_model}"
+    elif settings.llm_provider == "ollama":
+        active_provider = f"ollama:{settings.ollama_model}"
+    else:
+        active_provider = "fallback"
     return HealthResponse(
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        llm_provider=settings.llm_provider,
+        llm_provider=active_provider,
         indexed_chunks=len(advisor.retriever.chunks),
         qdrant_collection=settings.qdrant_collection,
         embedding_model=settings.embedding_model,

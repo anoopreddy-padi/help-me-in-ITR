@@ -21,15 +21,21 @@ STOP_WORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "to", "of",
     "in", "for", "on", "with", "at", "by", "from", "as", "or", "and", "who",
     "what", "which", "when", "where", "how", "should", "can", "do", "does",
-    "i", "my", "me", "take", "use", "file", "about", "tell",
+    "i", "my", "me", "take", "use", "file", "about", "tell", "difference",
+    "differences", "between", "vs", "versus", "compare", "comparison", "explain",
+    "please", "mean", "meaning",
 }
+
+TAX_CODE_PATTERN = re.compile(
+    r"^(?:itr-[1-7]|115bac|87a|111a|112a|80c|80d|80ccd|44ad|44ada|44ae|hra|fa)$"
+)
 
 
 def _tokenize(text: str) -> List[str]:
-    """Tokenize text while normalizing hyphenated/spaced tax codes (e.g. ITR-2 <-> itr 2 <-> itr2)."""
+    """Tokenize text while normalizing hyphenated/spaced/joined tax codes (e.g. ITR-2 <-> itr 2 <-> itr2)."""
     lowered = text.lower()
-    # Normalize spaced forms like "itr 2" -> "itr-2" and "section 87 a" -> "87a"
-    normalized = re.sub(r"\bitr[\s-]+([1-4])\b", r"itr-\1 itr\1 itr \1", lowered)
+    # Normalize joined, spaced, or hyphenated forms like "ITR1", "itr 2", "itr-4" -> "itr-1 itr1"
+    normalized = re.sub(r"\bitr[\s-]*([1-7])\b", r"itr-\1 itr\1", lowered)
     raw_tokens = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", normalized)
 
     tokens: List[str] = []
@@ -232,6 +238,24 @@ class HybridRAGRetriever:
             doc_id = str(hit.payload.get("doc_id", ""))
             if doc_id in chunk_by_doc_id:
                 rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (RRF_K + rank)
+
+        # 3. Direct section-title boost so sections dedicated to a queried tax code
+        # (e.g., "ITR-1 (Sahaj) Eligibility" and "ITR-2 Eligibility Triggers") outrank
+        # short incidental mentions like "Filing Deadlines".
+        query_token_set = set(query_tokens)
+        query_tax_codes = {t for t in query_token_set if TAX_CODE_PATTERN.match(t)}
+        if query_token_set:
+            for chunk in self.chunks:
+                title_tokens = set(_tokenize(chunk.section_title))
+                if not title_tokens:
+                    continue
+                matched_tax_codes = query_tax_codes & title_tokens
+                matched_general = query_token_set & title_tokens
+                if matched_tax_codes:
+                    rrf_scores[chunk.doc_id] = rrf_scores.get(chunk.doc_id, 0.0) + 0.025
+                elif matched_general:
+                    overlap = len(matched_general) / max(len(query_token_set), 1)
+                    rrf_scores[chunk.doc_id] = rrf_scores.get(chunk.doc_id, 0.0) + 0.012 * overlap
 
         fused_doc_ids = sorted(
             rrf_scores.keys(),

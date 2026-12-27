@@ -1,4 +1,5 @@
 import logging
+import re
 from typing import List, Tuple
 
 import httpx
@@ -51,22 +52,29 @@ class LLMClient:
         )
 
     @staticmethod
-    def _deterministic_qa_fallback(question: str, citations: List[CitationChunk]) -> str:
+    def _strip_markdown(text: str) -> str:
+        """Remove raw markdown bold/code markers for clean plain-text rendering."""
+        cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+        cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
+        return cleaned
+
+    @classmethod
+    def _deterministic_qa_fallback(cls, question: str, citations: List[CitationChunk]) -> str:
         """Return the complete top-ranked statutory guidance cleanly without developer jargon."""
         if not citations:
             return (
                 f"No matching Indian tax rules were found for '{question}'. "
-                "Try asking about ITR-1, ITR-2, ITR-3, Section 115BAC slabs, Section 87A rebate, "
+                "Try asking about ITR-1, ITR-2, ITR-3, ITR-4, Section 115BAC slabs, Section 87A rebate, "
                 "80C/80D/HRA deductions, or Section 111A/112A capital gains."
             )
 
         primary = citations[0]
-        parts = [f"{primary.section_title}\n{primary.content}"]
+        parts = [f"{primary.section_title}\n{cls._strip_markdown(primary.content)}"]
 
-        # Include a second closely related section if its score is close to the top hit
-        if len(citations) > 1 and citations[1].rrf_score >= primary.rrf_score * 0.85:
-            secondary = citations[1]
-            parts.append(f"Related — {secondary.section_title}\n{secondary.content}")
+        # Include closely related sections (essential for comparison questions like ITR-1 vs ITR-2)
+        for secondary in citations[1:3]:
+            if secondary.rrf_score >= primary.rrf_score * 0.72:
+                parts.append(f"{secondary.section_title}\n{cls._strip_markdown(secondary.content)}")
 
         return "\n\n".join(parts)
 
@@ -87,9 +95,13 @@ class LLMClient:
             resp = await client.post(
                 self.settings.groq_api_url, headers=headers, json=payload
             )
+            if resp.status_code >= 400:
+                logger.warning(
+                    "Groq HTTP %s response: %s", resp.status_code, resp.text[:300]
+                )
             resp.raise_for_status()
             data = resp.json()
-            return data["choices"][0]["message"]["content"].strip()
+            return self._strip_markdown(data["choices"][0]["message"]["content"].strip())
 
     async def _call_ollama(self, system_prompt: str, user_prompt: str) -> str:
         payload = {
