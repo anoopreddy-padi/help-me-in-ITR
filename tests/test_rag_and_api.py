@@ -93,3 +93,37 @@ def test_api_endpoints_end_to_end() -> None:
         qa_body = qa.json()
         assert len(qa_body["citations"]) == 3
         assert qa_body["answer"]
+        assert "LLM_PROVIDER" not in qa_body["answer"]
+
+        itr2_qa = client.post(
+            "/api/v1/ask-tax-rules",
+            json={"question": "who should take itr 2 ?", "top_k": 4},
+        )
+        assert itr2_qa.status_code == 200
+        itr2_body = itr2_qa.json()
+        assert "ITR-2" in itr2_body["citations"][0]["section_title"]
+        assert "Capital gains" in itr2_body["answer"]
+
+
+def test_pdf_parser_ignores_statutory_section_numbers_in_traces_form16() -> None:
+    traces_form16 = """
+    PART B (Annexure)
+    1. Gross Salary
+    (a) Salary as per provisions contained in section 17(1) | 26,50,000.00
+    (b) Value of perquisites under section 17(2) | 0.00
+    2. Less: Allowances to the extent exempt under section 10
+    (a) House rent allowance under section 10(13A) | 1,80,000.00
+    10. Deductions under Chapter VI-A
+    (a) Deduction in respect of life insurance premia, etc. under section 80C | 1,50,000.00
+    (b) Deduction in respect of health insurance premia under section 80D | 25,000.00
+    Total Tax Deducted at Source | 3,45,000.00
+    """
+    parser = PDFDocumentParser()
+    profile, warnings = parser.parse_text_to_profile(traces_form16)
+
+    assert warnings == []
+    assert profile.gross_salary == 2_650_000.0
+    assert profile.hra_exemption == 180_000.0
+    assert profile.section_80c == 150_000.0
+    assert profile.section_80d == 25_000.0
+    assert profile.tds_paid == 345_000.0

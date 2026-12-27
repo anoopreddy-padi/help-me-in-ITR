@@ -24,9 +24,9 @@ class AdvisorService:
         self.llm_client = LLMClient(settings)
 
     def extract_documents(
-        self, files: List[Tuple[str, bytes]]
+        self, files: List[Tuple[str, bytes]], password: str = ""
     ) -> DocumentExtractionResponse:
-        profile, warnings = self.pdf_parser.parse_documents(files)
+        profile, warnings = self.pdf_parser.parse_documents(files, password=password)
         return DocumentExtractionResponse(
             extracted_profile=profile,
             files_processed=[name for name, _ in files],

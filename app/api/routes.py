@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
 
 from app.config import get_settings
@@ -72,6 +72,7 @@ async def ingest_knowledge_base() -> IngestResponse:
 )
 async def extract_documents(
     files: List[UploadFile] = File(..., description="Form 16 and/or AIS PDF files"),
+    password: str = Form(default=""),
 ) -> DocumentExtractionResponse:
     if not files:
         raise HTTPException(status_code=400, detail="At least one PDF file is required.")
@@ -86,7 +87,7 @@ async def extract_documents(
         payloads.append((upload.filename or "upload.pdf", await upload.read()))
 
     advisor = get_advisor_service()
-    return advisor.extract_documents(payloads)
+    return advisor.extract_documents(payloads, password=password)
 
 
 @router.post(
@@ -106,10 +107,14 @@ async def analyze_itr(profile: TaxpayerProfile) -> ITRAnalysisResponse:
 )
 async def analyze_itr_pdfs(
     files: List[UploadFile] = File(..., description="Form 16 and/or AIS PDF files"),
+    password: str = Form(default=""),
 ) -> ITRAnalysisResponse:
-    extraction = await extract_documents(files)
+    extraction = await extract_documents(files, password=password)
     advisor = get_advisor_service()
-    return await advisor.analyze_profile(extraction.extracted_profile)
+    result = await advisor.analyze_profile(extraction.extracted_profile)
+    result.extracted_profile = extraction.extracted_profile
+    result.extraction_warnings = extraction.warnings
+    return result
 
 
 @router.post(

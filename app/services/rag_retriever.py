@@ -17,10 +17,33 @@ logger = logging.getLogger(__name__)
 EMBEDDING_DIM = 384
 RRF_K = 60
 
+STOP_WORDS = {
+    "a", "an", "the", "is", "are", "was", "were", "be", "been", "to", "of",
+    "in", "for", "on", "with", "at", "by", "from", "as", "or", "and", "who",
+    "what", "which", "when", "where", "how", "should", "can", "do", "does",
+    "i", "my", "me", "take", "use", "file", "about", "tell",
+}
+
 
 def _tokenize(text: str) -> List[str]:
-    """Tokenize text while preserving statutory section identifiers like 115BAC, 80CCD(1B), 87A."""
-    return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text.lower())
+    """Tokenize text while normalizing hyphenated/spaced tax codes (e.g. ITR-2 <-> itr 2 <-> itr2)."""
+    lowered = text.lower()
+    # Normalize spaced forms like "itr 2" -> "itr-2" and "section 87 a" -> "87a"
+    normalized = re.sub(r"\bitr[\s-]+([1-4])\b", r"itr-\1 itr\1 itr \1", lowered)
+    raw_tokens = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", normalized)
+
+    tokens: List[str] = []
+    for tok in raw_tokens:
+        if tok in STOP_WORDS:
+            continue
+        tokens.append(tok)
+        if "-" in tok:
+            parts = [p for p in tok.split("-") if p and p not in STOP_WORDS]
+            tokens.extend(parts)
+            joined = tok.replace("-", "")
+            if joined != tok:
+                tokens.append(joined)
+    return tokens
 
 
 def _hash_fallback_embedding(text: str, dim: int = EMBEDDING_DIM) -> List[float]:
@@ -90,7 +113,7 @@ class HybridRAGRetriever:
 
     @staticmethod
     def _split_markdown_sections(file_path: Path) -> List[IndexedChunk]:
-        """Split a markdown rule file by H2 (##) sections into citable chunks."""
+        """Split a markdown rule file by H2 (##) sections into citable chunks, skipping empty H1 preambles."""
         raw = file_path.read_text(encoding="utf-8")
         sections = re.split(r"(?m)^##\s+", raw)
         chunks: List[IndexedChunk] = []
@@ -100,19 +123,22 @@ class HybridRAGRetriever:
             cleaned = block.strip()
             if not cleaned:
                 continue
-            lines = cleaned.splitlines()
+            lines = [ln for ln in cleaned.splitlines() if ln.strip()]
+            # Skip H1-only file title preamble (idx == 0 with no body lines)
+            if idx == 0 and len(lines) <= 1:
+                continue
             section_title = lines[0].lstrip("#").strip()
-            body = "\n".join(lines[1:]).strip() if len(lines) > 1 else cleaned
+            body = "\n".join(lines[1:]).strip()
             if not body:
                 continue
             doc_id = f"{stem}#sec-{idx}"
             chunks.append(
                 IndexedChunk(
-                    point_id=0,  # Assigned sequentially during ingestion
+                    point_id=0,
                     doc_id=doc_id,
                     source_file=file_path.name,
                     section_title=section_title,
-                    content=f"{section_title}\n{body}",
+                    content=body,
                 )
             )
         return chunks
@@ -136,8 +162,10 @@ class HybridRAGRetriever:
             self.bm25 = None
             return 0
 
-        # 1. Build BM25 sparse index
-        tokenized_corpus = [_tokenize(c.content) for c in self.chunks]
+        # 1. Build BM25 sparse index (repeat section_title twice to boost title relevance)
+        tokenized_corpus = [
+            _tokenize(f"{c.section_title} {c.section_title} {c.content}") for c in self.chunks
+        ]
         self.bm25 = BM25Okapi(tokenized_corpus)
 
         # 2. Build Qdrant dense index
@@ -150,7 +178,7 @@ class HybridRAGRetriever:
             vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE),
         )
 
-        embeddings = self._embed_texts([c.content for c in self.chunks])
+        embeddings = self._embed_texts([f"{c.section_title}\n{c.content}" for c in self.chunks])
         points = [
             PointStruct(
                 id=chunk.point_id,
@@ -191,13 +219,14 @@ class HybridRAGRetriever:
             limit=candidate_k,
         ).points
 
-        # Map doc_id -> chunk
         chunk_by_doc_id: Dict[str, IndexedChunk] = {c.doc_id: c for c in self.chunks}
         rrf_scores: Dict[str, float] = {}
 
         for rank, idx in enumerate(bm25_ranked_indices, start=1):
-            doc_id = self.chunks[idx].doc_id
-            rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (RRF_K + rank)
+            # Only reward BM25 matches that actually scored > 0
+            if bm25_scores[idx] > 0:
+                doc_id = self.chunks[idx].doc_id
+                rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.5 / (RRF_K + rank)
 
         for rank, hit in enumerate(dense_hits, start=1):
             doc_id = str(hit.payload.get("doc_id", ""))

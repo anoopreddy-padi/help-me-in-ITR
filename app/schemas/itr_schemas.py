@@ -117,6 +117,8 @@ class ITRAnalysisResponse(BaseModel):
     citations: List[CitationChunk]
     filing_guide: str
     llm_provider_used: str
+    extracted_profile: Optional[TaxpayerProfile] = None
+    extraction_warnings: List[str] = Field(default_factory=list)
 
 
 class AskTaxRulesRequest(BaseModel):

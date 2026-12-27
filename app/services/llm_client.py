@@ -27,43 +27,48 @@ class LLMClient:
     def _deterministic_itr_fallback(
         comparison: TaxComparisonResult, citations: List[CitationChunk]
     ) -> str:
-        """Graceful degradation when no LLM API key is configured."""
+        """Clean, consumer-friendly filing guide when running without an external LLM key."""
         rec_regime = (
             "New Tax Regime (Section 115BAC)"
             if comparison.recommended_regime == "new"
             else "Old Tax Regime"
         )
-        cite_refs = ", ".join(f"[{c.doc_id}]" for c in citations) or "No KB citations indexed"
         reasons_str = "; ".join(comparison.itr_form_reasons)
+        sections_str = ", ".join(c.section_title for c in citations[:3]) or "FY 2025-26 Tax Rules"
 
         return (
-            f"Recommended ITR Form: {comparison.recommended_itr_form} ({reasons_str}).\n"
-            f"Recommended Regime: {rec_regime}, saving ₹{comparison.tax_savings:,.2f} "
-            f"(New Regime Tax: ₹{comparison.new_regime.total_tax_liability:,.2f} vs "
-            f"Old Regime Tax: ₹{comparison.old_regime.total_tax_liability:,.2f}).\n"
-            f"Next Steps:\n"
-            f"1. Reconcile Form 16 Part A/B with AIS and Form 26AS on the Income Tax e-Filing portal.\n"
-            f"2. Select {comparison.recommended_itr_form} for {comparison.assessment_year} "
-            f"and choose the {rec_regime}.\n"
-            f"3. Verify pre-filled TDS and complete e-Verification via Aadhaar OTP within 30 days.\n"
-            f"Grounded Statutory References: {cite_refs}."
+            f"Recommended ITR Form: {comparison.recommended_itr_form}\n"
+            f"Why: {reasons_str}\n\n"
+            f"Best Tax Regime: {rec_regime}\n"
+            f"You save ₹{comparison.tax_savings:,.2f} compared to the alternative "
+            f"(New Regime: ₹{comparison.new_regime.total_tax_liability:,.2f} vs "
+            f"Old Regime: ₹{comparison.old_regime.total_tax_liability:,.2f}).\n\n"
+            f"Filing Checklist:\n"
+            f"1. Cross-check Form 16 Part A & B against your AIS and Form 26AS on the Income Tax e-Filing portal.\n"
+            f"2. File {comparison.recommended_itr_form} for {comparison.assessment_year} and select the {rec_regime}.\n"
+            f"3. Confirm pre-filled TDS credits and complete Aadhaar OTP e-Verification within 30 days of submission.\n\n"
+            f"Key Rules Applied: {sections_str}."
         )
 
     @staticmethod
     def _deterministic_qa_fallback(question: str, citations: List[CitationChunk]) -> str:
+        """Return the complete top-ranked statutory guidance cleanly without developer jargon."""
         if not citations:
             return (
-                f"No indexed statutory tax rules matched '{question}'. "
-                "Run POST /api/v1/ingest-kb to index data/tax_rules/."
+                f"No matching Indian tax rules were found for '{question}'. "
+                "Try asking about ITR-1, ITR-2, ITR-3, Section 115BAC slabs, Section 87A rebate, "
+                "80C/80D/HRA deductions, or Section 111A/112A capital gains."
             )
-        bullets = "\n".join(
-            f"- [{c.doc_id}] {c.section_title}: {c.content.splitlines()[1] if len(c.content.splitlines()) > 1 else c.content}"
-            for c in citations
-        )
-        return (
-            f"Deterministic grounded excerpts for '{question}' (configure LLM_PROVIDER=groq or ollama for synthesized prose):\n"
-            f"{bullets}"
-        )
+
+        primary = citations[0]
+        parts = [f"{primary.section_title}\n{primary.content}"]
+
+        # Include a second closely related section if its score is close to the top hit
+        if len(citations) > 1 and citations[1].rrf_score >= primary.rrf_score * 0.85:
+            secondary = citations[1]
+            parts.append(f"Related — {secondary.section_title}\n{secondary.content}")
+
+        return "\n\n".join(parts)
 
     async def _call_groq(self, system_prompt: str, user_prompt: str, api_key: str) -> str:
         headers = {
