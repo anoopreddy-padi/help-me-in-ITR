@@ -104,6 +104,15 @@ def test_api_endpoints_end_to_end() -> None:
         assert "ITR-2" in itr2_body["citations"][0]["section_title"]
         assert "Capital gains" in itr2_body["answer"]
 
+        itr4_qa = client.post(
+            "/api/v1/ask-tax-rules",
+            json={"question": "who should take itr-4?", "top_k": 4},
+        )
+        assert itr4_qa.status_code == 200
+        itr4_body = itr4_qa.json()
+        assert "ITR-4" in itr4_body["citations"][0]["section_title"]
+        assert "44ADA" in itr4_body["answer"]
+
 
 def test_pdf_parser_ignores_statutory_section_numbers_in_traces_form16() -> None:
     traces_form16 = """
