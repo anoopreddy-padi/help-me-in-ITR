@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: help-me-in-itr
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements-lambda.txt "uvicorn[standard]>=0.32.0"
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: LLM_PROVIDER
+        value: fallback
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: QDRANT_URL
+        value: ":memory:"
+      - key: QDRANT_COLLECTION
+        value: indian_itr_rules
+      - key: KB_DATA_DIR
+        value: data/tax_rules
