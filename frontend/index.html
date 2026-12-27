@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>help-me-in-ITR — Indian ITR &amp; Tax Regime Advisor (FY 2025-26)</title>
+  <title>help-me-in-ITR — Indian ITR &amp; Tax Regime Advisor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -990,7 +990,6 @@
         <div>
           <div class="brand-title">
             help-me-in-ITR
-            <span class="fy-tag mono">FY 2025-26 · AY 2026-27</span>
           </div>
           <div class="brand-sub">Indian Income Tax &amp; ITR Filing Advisor</div>
         </div>
@@ -1030,12 +1029,12 @@
     <section class="hero">
       <div>
         <h1>Indian ITR &amp; <span>Tax Regime Advisor</span></h1>
-        <p class="hero-sub">Compare FY 2025-26 New vs. Old Tax Regimes, check your eligible ITR form, upload Form 16 or AIS PDFs, and look up official Indian income tax rules.</p>
+        <p class="hero-sub">Compare New vs. Old Tax Regimes, check your eligible ITR form, upload Form 16 or AIS PDFs, and look up official Indian income tax rules.</p>
       </div>
       <div class="trust-strip">
         <span class="trust-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          FY 2025-26 Tax Slabs
+          Latest Indian Tax Slabs
         </span>
         <span class="trust-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -1217,11 +1216,10 @@
       <div class="card" style="margin-bottom:20px;">
         <div class="card-header">
           <h2 class="card-title">Ask Indian Tax Rules</h2>
-          <span class="card-badge mono">FY 2025-26</span>
         </div>
         <div class="preset-row">
           <button class="preset-btn" type="button" onclick="askSample('Who should file ITR-2?')">Who should file ITR-2?</button>
-          <button class="preset-btn" type="button" onclick="askSample('What is the Section 87A rebate under Section 115BAC for FY 2025-26?')">Sec 87A Rebate (115BAC)</button>
+          <button class="preset-btn" type="button" onclick="askSample('What is the Section 87A rebate under Section 115BAC?')">Sec 87A Rebate (115BAC)</button>
           <button class="preset-btn" type="button" onclick="askSample('What is the LTCG tax rate and exemption under Section 112A?')">LTCG 112A Rate &amp; Exemption</button>
           <button class="preset-btn" type="button" onclick="askSample('Do US RSUs require Schedule FA and ITR-2?')">US RSUs &amp; Schedule FA</button>
           <button class="preset-btn" type="button" onclick="askSample('What is the surcharge cap on equity capital gains?')">Capital Gains Surcharge Cap</button>
@@ -1291,7 +1289,7 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         await res.json();
         dot.className = "status-dot ok";
-        text.textContent = "Ready · FY 2025-26";
+        text.textContent = "Ready";
         return true;
       } catch (err) {
         dot.className = "status-dot err";
@@ -1500,7 +1498,6 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Total Tax Liability Comparison</h3>
-            <span class="card-badge mono">${escapeHtml(c.financial_year)}</span>
           </div>
           <div class="bar-chart">
             <div class="bar-row">
@@ -1523,7 +1520,6 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Tax Breakdown</h3>
-            <span class="card-badge mono">${escapeHtml(c.financial_year)}</span>
           </div>
           <div class="table-wrap">
             <table>
@@ -1562,7 +1558,6 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Relevant Tax Rules</h3>
-            <span class="card-badge mono">FY 2025-26</span>
           </div>
           <div class="cite-grid">${citesHtml}</div>
         </div>
@@ -1727,7 +1722,6 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">Tax Rule Answer</h3>
-              <span class="card-badge mono">FY 2025-26</span>
             </div>
             <div class="guide-box">${escapeHtml(data.answer)}</div>
           </div>
