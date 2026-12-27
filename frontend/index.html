@@ -313,7 +313,24 @@
 
     .trust-chip svg { color: var(--accent); flex-shrink: 0; }
 
-    /* Segmented Navigation Tabs */
+    /* Sticky Segmented Navigation Tabs */
+    .tabs-sticky-wrap {
+      position: sticky;
+      top: var(--topbar-h, 64px);
+      z-index: 35;
+      padding: 10px 20px 12px;
+      margin: -10px -20px 18px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border-bottom: 1px solid transparent;
+      transition: border-color 180ms ease;
+    }
+
+    .tabs-sticky-wrap.is-stuck {
+      border-bottom-color: var(--border);
+    }
+
     .nav-tabs {
       display: inline-flex;
       gap: 6px;
@@ -321,9 +338,10 @@
       border-radius: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
-      margin-bottom: 22px;
+      margin-bottom: 0;
       max-width: 100%;
       overflow-x: auto;
+      box-shadow: var(--shadow-card);
     }
 
     .tab-btn {
@@ -1030,21 +1048,23 @@
       </div>
     </section>
 
-    <!-- Workspace Switcher -->
-    <nav class="nav-tabs" role="tablist" aria-label="ITR Advisor Modes">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="calc" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="12" x2="16" y2="12"></line><line x1="8" y1="16" x2="12" y2="16"></line></svg>
-        Tax Calculator
-      </button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="pdf" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
-        Form 16 / AIS Upload
-      </button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="qa" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-        Ask Tax Rules
-      </button>
-    </nav>
+    <!-- Sticky Workspace Switcher (pins directly below topbar on scroll) -->
+    <div id="tabsStickyWrap" class="tabs-sticky-wrap">
+      <nav class="nav-tabs" role="tablist" aria-label="ITR Advisor Modes">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="calc" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="12" x2="16" y2="12"></line><line x1="8" y1="16" x2="12" y2="16"></line></svg>
+          Tax Calculator
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="pdf" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
+          Form 16 / AIS Upload
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="qa" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          Ask Tax Rules
+        </button>
+      </nav>
+    </div>
 
     <!-- TAB 1: Tax Calculator (2-Column Split) -->
     <section id="tab-calc" class="panel active" role="tabpanel">
@@ -1730,6 +1750,23 @@
     document.getElementById("qaInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); runQa(); }
     });
+
+    // Keep sticky 3-tab bar aligned flush below the sticky topbar at any viewport height
+    const topbarEl = document.querySelector(".topbar");
+    const tabsStickyWrap = document.getElementById("tabsStickyWrap");
+    function syncStickyOffset() {
+      if (!topbarEl || !tabsStickyWrap) return;
+      const h = topbarEl.getBoundingClientRect().height;
+      document.documentElement.style.setProperty("--topbar-h", h + "px");
+      const rect = tabsStickyWrap.getBoundingClientRect();
+      tabsStickyWrap.classList.toggle("is-stuck", rect.top <= h + 1);
+    }
+    if (typeof ResizeObserver !== "undefined" && topbarEl) {
+      new ResizeObserver(syncStickyOffset).observe(topbarEl);
+    }
+    window.addEventListener("resize", syncStickyOffset, { passive: true });
+    window.addEventListener("scroll", syncStickyOffset, { passive: true });
+    syncStickyOffset();
 
     // Boot: check API health & auto-populate the default ₹12L scenario so dashboard is immediately live
     checkHealth().then(ok => { if (ok) runAnalyze(); });
