@@ -20,7 +20,7 @@ class LLMClient:
     def _format_citations_block(citations: List[CitationChunk]) -> str:
         lines = []
         for c in citations:
-            lines.append(f"[{c.doc_id}] ({c.source_file} — {c.section_title}):\n{c.content}")
+            lines.append(f"Section: {c.section_title}\n{c.content}")
         return "\n\n".join(lines)
 
     @staticmethod
@@ -112,21 +112,23 @@ class LLMClient:
     async def generate_filing_guide(
         self, comparison: TaxComparisonResult, citations: List[CitationChunk]
     ) -> Tuple[str, str]:
-        """Generate a citation-backed filing guide without altering deterministic numbers."""
+        """Generate a clean, grounded filing guide without altering calculated tax numbers."""
         system_prompt = (
-            "You are an Indian Income Tax filing assistant for FY 2025-26 (AY 2026-27). "
-            "NEVER alter or recalculate any numbers provided by the deterministic TaxEngine. "
-            "Cite supporting rules strictly using their [doc_id] tags."
+            "You are a helpful Indian Income Tax filing advisor. "
+            "NEVER alter or recalculate any numbers provided in the tax calculation JSON. "
+            "Write in clear, concise plain text (no markdown bold ** or raw file IDs). "
+            "Refer to tax rules by their human-readable names (e.g., Section 115BAC, Section 87A, ITR-2)."
         )
         user_prompt = (
-            f"Deterministic TaxEngine Output:\n{comparison.model_dump_json(indent=2)}\n\n"
-            f"Retrieved Statutory Context:\n{self._format_citations_block(citations)}\n\n"
-            "Produce a concise, step-by-step ITR filing plan referencing the exact [doc_id] citations."
+            f"Calculated Tax Comparison:\n{comparison.model_dump_json(indent=2)}\n\n"
+            f"Relevant Tax Rules:\n{self._format_citations_block(citations)}\n\n"
+            "Write a concise, practical step-by-step ITR filing checklist (under 180 words) "
+            "using the exact calculated figures above."
         )
 
         provider = self.settings.llm_provider
         groq_key = self.settings.resolve_groq_api_key()
-        if provider == "groq" and groq_key:
+        if groq_key and provider in ("groq", "fallback"):
             try:
                 return await self._call_groq(system_prompt, user_prompt, groq_key), f"groq:{self.settings.groq_model}"
             except Exception as exc:
@@ -144,17 +146,19 @@ class LLMClient:
     ) -> Tuple[str, str]:
         """Answer a natural-language Indian tax question grounded in retrieved chunks."""
         system_prompt = (
-            "You are an Indian Income Tax statutory reference assistant for FY 2025-26 (AY 2026-27). "
-            "Answer strictly using the provided statutory context and cite each claim with [doc_id]."
+            "You are a helpful Indian Income Tax advisor. "
+            "Answer the user's question clearly and directly using ONLY the provided tax rules. "
+            "Write in clean plain text with short bullet points where helpful (no markdown bold ** or raw chunk IDs). "
+            "If the provided rules do not cover a detail, state that briefly rather than guessing."
         )
         user_prompt = (
             f"Question: {question}\n\n"
-            f"Retrieved Statutory Context:\n{self._format_citations_block(citations)}"
+            f"Relevant Tax Rules:\n{self._format_citations_block(citations)}"
         )
 
         provider = self.settings.llm_provider
         groq_key = self.settings.resolve_groq_api_key()
-        if provider == "groq" and groq_key:
+        if groq_key and provider in ("groq", "fallback"):
             try:
                 return await self._call_groq(system_prompt, user_prompt, groq_key), f"groq:{self.settings.groq_model}"
             except Exception as exc:
